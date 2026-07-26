@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Ancient Ledger</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#0d1310;
+  --surface:#151d18;
+  --surface2:#1b241e;
+  --line: rgba(201,166,107,0.14);
+  --radiant:#7fc25c;
+  --radiant-dim: rgba(127,194,92,0.16);
+  --dire:#c1584a;
+  --dire-dim: rgba(193,88,74,0.16);
+  --gold:#c9a66b;
+  --text:#eef1ea;
+  --muted:#8a9a8c;
+  --faint:#5a6b5e;
+  --p1:#c9a66b; /* carry */
+  --p2:#7fb3c2; /* mid */
+  --p3:#c1584a; /* offlane */
+  --p4:#9a8fc2; /* soft support */
+  --p5:#7fc25c; /* hard support */
+  --disp: 'Rajdhani', sans-serif;
+  --body: 'IBM Plex Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(127,194,92,0.07), transparent 60%),
+    radial-gradient(ellipse 900px 500px at 100% 0%, rgba(193,88,74,0.06), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--gold); color:#0d1310;}
+
+/* ---------- layout shell ---------- */
+.wrap{max-width:1180px; margin:0 auto; padding:0 20px 90px;}
+
+.hero{
+  padding:56px 20px 32px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:28px;
+  position:relative;
+  overflow:hidden;
+}
+.hero::before{
+  content:"";
+  position:absolute; inset:0;
+  background-image: repeating-linear-gradient(90deg, rgba(201,166,107,0.035) 0px, rgba(201,166,107,0.035) 1px, transparent 1px, transparent 64px);
+  pointer-events:none;
+}
+.hero-inner{max-width:1180px; margin:0 auto; position:relative;}
+.eyebrow{
+  font-family:var(--mono); font-size:11px; letter-spacing:0.18em; text-transform:uppercase;
+  color:var(--faint); display:flex; align-items:center; gap:10px; margin-bottom:14px;
+}
+.eyebrow .dot{width:6px; height:6px; border-radius:50%; background:var(--radiant); box-shadow:0 0 8px var(--radiant); animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+h1{
+  font-family:var(--disp); font-weight:700; font-size:clamp(38px,6vw,64px); line-height:0.95;
+  margin:0 0 10px; letter-spacing:-0.01em;
+  background:linear-gradient(180deg, var(--text) 40%, var(--gold) 160%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.subtitle{color:var(--muted); font-size:15px; max-width:560px; line-height:1.55; margin-bottom:26px;}
+.hero-meta{display:flex; gap:28px; flex-wrap:wrap;}
+.hero-stat .num{font-family:var(--disp); font-size:28px; font-weight:700; color:var(--gold); line-height:1;}
+.hero-stat .lbl{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.12em; color:var(--faint); margin-top:4px;}
+
+.btn{
+  font-family:var(--mono); font-size:12px; letter-spacing:0.05em; text-transform:uppercase;
+  background:var(--surface2); color:var(--text); border:1px solid var(--line);
+  padding:10px 16px; border-radius:3px; cursor:pointer; transition:all .15s ease;
+}
+.btn:hover{border-color:var(--gold); color:var(--gold);}
+.btn:active{transform:translateY(1px);}
+.btn.primary{background:var(--gold); color:#141a12; border-color:var(--gold); font-weight:600;}
+.btn.primary:hover{background:#dcb87d; color:#141a12;}
+.btn:disabled{opacity:0.4; cursor:not-allowed;}
+.hero-actions{display:flex; gap:10px; margin-top:24px; flex-wrap:wrap; align-items:center;}
+
+/* ---------- loading ---------- */
+#loadstate{padding:60px 20px; text-align:center;}
+.scanbar{width:100%; max-width:420px; height:3px; background:var(--surface2); margin:22px auto 0; border-radius:2px; overflow:hidden; position:relative;}
+.scanbar-fill{position:absolute; left:0; top:0; height:100%; width:30%; background:linear-gradient(90deg, transparent, var(--gold), transparent); animation:scan 1.3s infinite ease-in-out;}
+@keyframes scan{0%{left:-30%;}100%{left:100%;}}
+#loadstate .msg{font-family:var(--mono); font-size:12px; color:var(--muted); letter-spacing:0.04em;}
+#loadstate .sub{font-family:var(--mono); font-size:11px; color:var(--faint); margin-top:8px;}
+#errbox{display:none; background:var(--dire-dim); border:1px solid var(--dire); border-radius:4px; padding:16px 18px; margin:20px 0; font-family:var(--mono); font-size:12.5px; color:#f0b3ab; line-height:1.6; white-space:pre-wrap;}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:26px; overflow-x:auto;}
+.tab{
+  font-family:var(--disp); font-weight:600; font-size:15px; letter-spacing:0.02em;
+  background:none; border:none; color:var(--faint); padding:12px 18px; cursor:pointer;
+  border-bottom:2px solid transparent; white-space:nowrap; transition:color .15s ease;
+}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--gold); border-bottom-color:var(--gold);}
+.panel{display:none; animation:fadein .25s ease;}
+.panel.active{display:block;}
+@keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+.section-title{font-family:var(--disp); font-weight:700; font-size:22px; margin:0 0 4px; letter-spacing:-0.01em;}
+.section-desc{color:var(--muted); font-size:13.5px; margin:0 0 20px; max-width:640px; line-height:1.55;}
+
+/* ---------- role badges ---------- */
+.role-badge{
+  display:inline-flex; align-items:center; gap:5px; font-family:var(--mono); font-size:10.5px;
+  padding:3px 8px; border-radius:20px; letter-spacing:0.03em; white-space:nowrap;
+}
+.role-badge .chip{width:7px; height:7px; border-radius:50%; flex-shrink:0;}
+.role-p1{background:rgba(201,166,107,0.13); color:var(--p1);}
+.role-p2{background:rgba(127,179,194,0.13); color:var(--p2);}
+.role-p3{background:rgba(193,88,74,0.13); color:var(--p3);}
+.role-p4{background:rgba(154,143,194,0.13); color:var(--p4);}
+.role-p5{background:rgba(127,194,92,0.13); color:var(--p5);}
+
+/* ---------- cards / tables ---------- */
+.card{background:var(--surface); border:1px solid var(--line); border-radius:6px;}
+.grid{display:grid; gap:14px;}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));}
+.grid-3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}
+.grid-4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}
+
+table{width:100%; border-collapse:collapse; font-size:13.5px;}
+th{
+  text-align:left; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.07em;
+  color:var(--faint); padding:10px 12px; border-bottom:1px solid var(--line); cursor:pointer; user-select:none; white-space:nowrap;
+}
+th:hover{color:var(--gold);}
+th.sorted{color:var(--gold);}
+td{padding:11px 12px; border-bottom:1px solid rgba(255,255,255,0.04); vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr.rowhover:hover td{background:rgba(255,255,255,0.02);}
+.rank-cell{font-family:var(--disp); font-weight:700; font-size:15px; color:var(--faint); width:34px;}
+.rank-cell.top1{color:var(--gold);}
+.rank-cell.top2{color:#c8c8c8;}
+.rank-cell.top3{color:#c98a52;}
+.player-cell{display:flex; align-items:center; gap:9px; font-weight:600;}
+.avatar{width:26px; height:26px; border-radius:4px; background:var(--surface2); border:1px solid var(--line); flex-shrink:0;}
+.mono{font-family:var(--mono);}
+.win{color:var(--radiant);}
+.loss{color:var(--dire);}
+.num-strong{font-family:var(--mono); font-weight:600; font-size:14.5px;}
+
+.editable-name{background:transparent; border:none; border-bottom:1px dashed transparent; color:inherit; font:inherit; font-weight:600; width:100%; padding:2px 0;}
+.editable-name:hover, .editable-name:focus{border-bottom-color:var(--gold); outline:none;}
+
+.tag-tier{font-family:var(--disp); font-weight:700; font-size:12.5px; color:var(--gold);}
+
+/* score bar */
+.scorebar-track{width:100%; height:5px; background:var(--surface2); border-radius:3px; overflow:hidden; margin-top:5px;}
+.scorebar-fill{height:100%; background:linear-gradient(90deg, var(--dire), var(--gold), var(--radiant));}
+
+/* ---------- player cards (leaderboard) ---------- */
+.pcard{padding:18px 18px 16px;}
+.pcard-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px;}
+.pcard-name{font-family:var(--disp); font-weight:700; font-size:19px;}
+.pcard-score{font-family:var(--mono); font-size:24px; font-weight:600; color:var(--gold); line-height:1;}
+.pcard-score .of100{font-size:12px; color:var(--faint); font-weight:400;}
+.pcard-meta{display:flex; gap:14px; flex-wrap:wrap; margin-top:12px; font-family:var(--mono); font-size:11px; color:var(--muted);}
+.pcard-meta b{color:var(--text); font-size:13px;}
+.pcard-role-mix{display:flex; gap:4px; margin-top:12px; flex-wrap:wrap;}
+
+/* ---------- records ---------- */
+.record-card{padding:16px 18px;}
+.record-label{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--faint); margin-bottom:8px;}
+.record-value{font-family:var(--disp); font-weight:700; font-size:26px; color:var(--gold); line-height:1;}
+.record-who{font-size:12.5px; color:var(--muted); margin-top:6px;}
+
+/* ---------- awards ---------- */
+.award-card{padding:20px; display:flex; gap:14px; align-items:flex-start;}
+.award-icon{font-size:26px; line-height:1; flex-shrink:0; width:36px; text-align:center;}
+.award-title{font-family:var(--disp); font-weight:700; font-size:16px; margin-bottom:3px;}
+.award-desc{font-size:12.5px; color:var(--muted); line-height:1.5; margin-bottom:8px;}
+.award-who{font-family:var(--mono); font-size:13px; color:var(--gold); font-weight:600;}
+.award-stat{font-family:var(--mono); font-size:11.5px; color:var(--faint);}
+
+/* ---------- stacks ---------- */
+.stack-size-block{margin-bottom:30px;}
+.stack-size-title{font-family:var(--disp); font-weight:700; font-size:16px; margin-bottom:10px; color:var(--text); display:flex; align-items:center; gap:8px;}
+.stack-size-title .n{color:var(--gold);}
+.stack-row{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.04);}
+.stack-row:last-child{border-bottom:none;}
+.stack-members{display:flex; gap:6px; flex-wrap:wrap; font-size:13px; font-weight:600;}
+.stack-members .plus{color:var(--faint); font-weight:400;}
+.stack-wr{font-family:var(--mono); font-weight:600; font-size:15px;}
+.stack-games{font-family:var(--mono); font-size:11px; color:var(--faint);}
+.empty-note{font-family:var(--mono); font-size:12px; color:var(--faint); padding:14px 16px;}
+
+/* ---------- methodology ---------- */
+.methodology{padding:20px; font-size:13px; color:var(--muted); line-height:1.7;}
+.methodology h4{color:var(--text); font-family:var(--disp); font-size:14px; margin:16px 0 6px;}
+.methodology h4:first-child{margin-top:0;}
+.methodology code{font-family:var(--mono); background:var(--surface2); padding:1px 5px; border-radius:3px; font-size:12px; color:var(--gold);}
+
+footer{text-align:center; padding:40px 20px 0; font-family:var(--mono); font-size:11px; color:var(--faint);}
+
+@media (max-width:640px){
+  .hero{padding:40px 16px 26px;}
+  th,td{padding:9px 8px; font-size:12.5px;}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow"><span class="dot"></span> LIVE FROM OPENDOTA · TURBO ONLY · LAST 90 DAYS</div>
+    <h1>The Ancient Ledger</h1>
+    <div class="subtitle">Every last hit, every feed, every unearned kill — weighted against what your role actually owed the team. Refresh anytime; it pulls fresh from OpenDota.</div>
+    <div class="hero-meta" id="heroMeta"></div>
+    <div class="hero-actions">
+      <button class="btn primary" id="refreshBtn">Refresh data</button>
+      <span class="mono" id="cacheNote" style="font-size:11px;color:var(--faint);"></span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="errbox"></div>
+  <div id="loadstate">
+    <div class="msg" id="loadmsg">Connecting to OpenDota…</div>
+    <div class="scanbar"><div class="scanbar-fill"></div></div>
+    <div class="sub" id="loadsub"></div>
+  </div>
+
+  <div id="app" style="display:none;">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="leaderboard">Leaderboard</button>
+      <button class="tab" data-tab="winrate">Win Rate</button>
+      <button class="tab" data-tab="stacks">Stacks</button>
+      <button class="tab" data-tab="records">Records</button>
+      <button class="tab" data-tab="awards">Awards</button>
+      <button class="tab" data-tab="matches">Match Log</button>
+      <button class="tab" data-tab="method">Methodology</button>
+    </div>
+
+    <div class="panel active" id="panel-leaderboard"></div>
+    <div class="panel" id="panel-winrate"></div>
+    <div class="panel" id="panel-stacks"></div>
+    <div class="panel" id="panel-records"></div>
+    <div class="panel" id="panel-awards"></div>
+    <div class="panel" id="panel-matches"></div>
+    <div class="panel" id="panel-method"></div>
+  </div>
+
+  <footer>Data via OpenDota public API · Not affiliated with Valve · Position inferred from in-match net worth rank, not lane data</footer>
+</div>
+
+<script>
+/* ============================= CONFIG ============================= */
+const FRIEND_IDS = [91262453,103359047,175322242,202328654,313225649,146655393,1411688751,117730952];
+const GAME_MODE_TURBO = 23;
+const DAYS_BACK = 90;
+const API = 'https://api.opendota.com/api';
+const MIN_GAMES_FOR_RANKING = 3;
+const MIN_GAMES_FOR_STACK = 2;
+
+const POSITION_META = {
+  1:{label:'Carry',      short:'P1', cls:'role-p1'},
+  2:{label:'Mid',        short:'P2', cls:'role-p2'},
+  3:{label:'Offlane',    short:'P3', cls:'role-p3'},
+  4:{label:'Soft Sup',   short:'P4', cls:'role-p4'},
+  5:{label:'Hard Sup',   short:'P5', cls:'role-p5'},
+};
+
+// weights per position across derived rate stats. deaths is inverted (fewer=better) automatically.
+const WEIGHTS = {
+  1:{ lh10:0.30, gpm:0.22, dmg10:0.18, deaths10:0.15, kills10:0.15 },
+  2:{ gpm:0.20, xpm:0.18, dmg10:0.24, kp:0.20, deaths10:0.18 },
+  3:{ kp:0.28, assists10:0.22, dmg10:0.20, networth:0.14, deaths10:0.16 },
+  4:{ assists10:0.28, wards10:0.24, kp:0.18, heal10:0.14, deaths10:0.16 },
+  5:{ assists10:0.28, wards10:0.30, heal10:0.14, kp:0.14, deaths10:0.14 },
+};
+
+/* ============================= STATE ============================= */
+let PLAYER_NAMES = {};     // account_id -> display name
+let PLAYER_AVATARS = {};   // account_id -> avatar url
+let MATCHES = {};          // match_id -> trimmed match object
+let INSTANCES = [];        // per-friend-per-match computed rows
+
+/* ============================= UTIL ============================= */
+const $ = (sel,root=document)=>root.querySelector(sel);
+const $$ = (sel,root=document)=>Array.from(root.querySelectorAll(sel));
+const fmt = (n,d=0)=> (n===null||n===undefined||isNaN(n)) ? '–' : Number(n).toFixed(d);
+const fmtPct = n => (n===null||n===undefined||isNaN(n)) ? '–' : (n*100).toFixed(0)+'%';
+
+function setLoad(msg,sub=''){ $('#loadmsg').textContent = msg; $('#loadsub').textContent = sub; }
+function showError(msg){
+  const box = $('#errbox');
+  box.style.display='block';
+  box.textContent = msg;
+}
+
+async function fetchJSON(url, tries=4){
+  let lastErr;
+  for(let i=0;i<tries;i++){
+    try{
+      const res = await fetch(url);
+      if(res.status===429){ lastErr = new Error('429 rate limited'); await sleep(1200*(i+1)); continue; }
+      if(!res.ok) throw new Error(res.status+' '+res.statusText+' — '+url);
+      return await res.json();
+    }catch(e){
+      lastErr = new Error((e && e.message ? e.message : String(e)) + ' [' + url + ']');
+      if(i===tries-1) throw lastErr;
+      await sleep(500*(i+1));
+    }
+  }
+  throw lastErr;
+}
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+// simple concurrency pool
+async function pool(items, worker, concurrency=5, onProgress, errorSink){
+  let idx=0, done=0;
+  const results = new Array(items.length);
+  async function run(){
+    while(idx<items.length){
+      const my = idx++;
+      try{ results[my] = await worker(items[my], my); }
+      catch(e){
+        results[my] = null;
+        if(errorSink) errorSink.push({item:items[my], error: (e && e.message) ? e.message : String(e)});
+      }
+      done++;
+      if(onProgress) onProgress(done, items.length);
+    }
+  }
+  const runners = Array.from({length:Math.min(concurrency,items.length)}, run);
+  await Promise.all(runners);
+  return results;
+}
+
+/* ============================= DATA LOADING ============================= */
+async function loadProfiles(){
+  setLoad('Fetching player profiles…');
+  await pool(FRIEND_IDS, async (id)=>{
+    try{
+      const p = await fetchJSON(`${API}/players/${id}`);
+      const name = p?.profile?.personaname || `Player ${id}`;
+      PLAYER_NAMES[id] = PLAYER_NAMES[id] || name;
+      PLAYER_AVATARS[id] = p?.profile?.avatarfull || '';
+    }catch(e){
+      PLAYER_NAMES[id] = PLAYER_NAMES[id] || `Player ${id}`;
+    }
+  }, 8);
+}
+
+async function loadSavedNames(){
+  try{
+    const res = await window.storage.get('friend-names', false);
+    if(res && res.value){
+      const saved = JSON.parse(res.value);
+      Object.assign(PLAYER_NAMES, saved);
+    }
+  }catch(e){ /* no saved names yet */ }
+}
+async function saveNames(){
+  try{ await window.storage.set('friend-names', JSON.stringify(PLAYER_NAMES), false); }catch(e){}
+}
+
+async function loadMatchLists(){
+  setLoad('Pulling match history…','Last '+DAYS_BACK+' days, including Turbo (OpenDota hides it by default)');
+  const matchIdSet = new Map(); // match_id -> Set of account_ids present
+  const errors = [];
+  await pool(FRIEND_IDS, async (id)=>{
+    const list = await fetchJSON(`${API}/players/${id}/matches?date=${DAYS_BACK}&significant=0`);
+    if(!Array.isArray(list)) throw new Error('Unexpected response shape for player '+id);
+    for(const m of list){
+      if(m.game_mode !== GAME_MODE_TURBO) continue;
+      if(!matchIdSet.has(m.match_id)) matchIdSet.set(m.match_id, new Set());
+      matchIdSet.get(m.match_id).add(id);
+    }
+  }, 8, null, errors);
+  if(errors.length){
+    console.warn('Match list fetch errors:', errors);
+  }
+  if(errors.length === FRIEND_IDS.length){
+    // every single player's request failed — this is a fetch/network/CORS problem, not "no matches"
+    const sample = errors.slice(0,3).map(e=>`Player ${e.item}: ${e.error}`).join('\n');
+    throw new Error('Could not reach OpenDota for any of the 8 players. This usually means the request was blocked (network/CORS) rather than there being no data.\n\nSample errors:\n'+sample);
+  }
+  matchIdSet._errors = errors;
+  return matchIdSet;
+}
+
+async function loadMatchDetails(matchIds){
+  setLoad('Loading match details…', `0 / ${matchIds.length} games processed`);
+  let processed = 0;
+  const toFetch = [];
+  // check cache first
+  for(const mid of matchIds){
+    let cached = null;
+    try{
+      const res = await window.storage.get('match:'+mid, false);
+      if(res && res.value) cached = JSON.parse(res.value);
+    }catch(e){ /* not cached */ }
+    if(cached){ MATCHES[mid] = cached; processed++; }
+    else toFetch.push(mid);
+  }
+  setLoad('Loading match details…', `${processed} / ${matchIds.length} from cache, fetching ${toFetch.length} new`);
+
+  await pool(toFetch, async (mid)=>{
+    const full = await fetchJSON(`${API}/matches/${mid}`);
+    if(!full || !full.players) return;
+    const trimmed = {
+      match_id: full.match_id,
+      radiant_win: full.radiant_win,
+      duration: full.duration,
+      start_time: full.start_time,
+      game_mode: full.game_mode,
+      players: full.players.map(p=>({
+        account_id: p.account_id ?? null,
+        player_slot: p.player_slot,
+        hero_id: p.hero_id,
+        kills: p.kills||0,
+        deaths: p.deaths||0,
+        assists: p.assists||0,
+        last_hits: p.last_hits||0,
+        denies: p.denies||0,
+        gold_per_min: p.gold_per_min||0,
+        xp_per_min: p.xp_per_min||0,
+        hero_damage: p.hero_damage||0,
+        hero_healing: p.hero_healing||0,
+        tower_damage: p.tower_damage||0,
+        net_worth: p.net_worth ?? p.total_gold ?? 0,
+        obs_placed: p.obs_placed||0,
+        sen_placed: p.sen_placed||0,
+        buyback_count: Array.isArray(p.buyback_log) ? p.buyback_log.length : 0,
+        party_id: p.party_id ?? null,
+      }))
+    };
+    MATCHES[mid] = trimmed;
+    try{ await window.storage.set('match:'+mid, JSON.stringify(trimmed), false); }catch(e){}
+    processed++;
+    if(processed % 3 === 0) setLoad('Loading match details…', `${processed} / ${matchIds.length} games processed`);
+  }, 6);
+  setLoad('Crunching the numbers…');
+}
+
+/* ============================= COMPUTATION ============================= */
+function isFriend(accId){ return FRIEND_IDS.includes(accId); }
+
+function buildInstances(){
+  INSTANCES = [];
+  for(const mid in MATCHES){
+    const m = MATCHES[mid];
+    if(!m.players || m.players.length < 10) continue;
+    const radiant = m.players.filter(p=>p.player_slot < 128);
+    const dire = m.players.filter(p=>p.player_slot >= 128);
+    if(radiant.length!==5 || dire.length!==5) continue;
+
+    const radiantKills = radiant.reduce((s,p)=>s+p.kills,0);
+    const direKills = dire.reduce((s,p)=>s+p.kills,0);
+
+    [ {team:radiant, isRadiant:true, teamKills:radiantKills}, {team:dire, isRadiant:false, teamKills:direKills} ].forEach(grp=>{
+      const sorted = [...grp.team].sort((a,b)=>b.net_worth - a.net_worth);
+      sorted.forEach((p,i)=>{
+        if(!isFriend(p.account_id)) return;
+        const position = i+1; // 1-5
+        const win = m.radiant_win === grp.isRadiant;
+        const durMin = Math.max(m.duration/60, 1);
+        const per10 = durMin/10;
+        INSTANCES.push({
+          account_id: p.account_id,
+          match_id: m.match_id,
+          start_time: m.start_time,
+          duration: m.duration,
+          position, win,
+          hero_id: p.hero_id,
+          kills:p.kills, deaths:p.deaths, assists:p.assists,
+          last_hits:p.last_hits, denies:p.denies,
+          gpm:p.gold_per_min, xpm:p.xp_per_min,
+          hero_damage:p.hero_damage, hero_healing:p.hero_healing, tower_damage:p.tower_damage,
+          net_worth:p.net_worth,
+          obs_placed:p.obs_placed, sen_placed:p.sen_placed, wards: p.obs_placed+p.sen_placed,
+          buyback_count:p.buyback_count,
+          kp: grp.teamKills>0 ? (p.kills+p.assists)/grp.teamKills : 0,
+          lh10: p.last_hits/per10,
+          dmg10: p.hero_damage/per10,
+          heal10: p.hero_healing/per10,
+          wards10: (p.obs_placed+p.sen_placed)/per10,
+          deaths10: p.deaths/per10,
+          assists10: p.assists/per10,
+          kills10: p.kills/per10,
+        });
+      });
+    });
+  }
+}
+
+function mean(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+function stdev(arr,m){ if(arr.length<2) return 0; const v = mean(arr.map(x=>(x-m)*(x-m))); return Math.sqrt(v); }
+
+function computeImpactScores(){
+  // build per-position stat pools
+  const pools = {1:{},2:{},3:{},4:{},5:{}};
+  const statKeys = ['lh10','gpm','xpm','dmg10','heal10','wards10','deaths10','assists10','kills10','kp','net_worth'];
+  for(let pos=1; pos<=5; pos++){
+    const rows = INSTANCES.filter(r=>r.position===pos);
+    statKeys.forEach(k=>{
+      const vals = rows.map(r=>r[k]);
+      const m = mean(vals), sd = stdev(vals,m);
+      pools[pos][k] = {mean:m, sd:sd};
+    });
+  }
+  INSTANCES.forEach(r=>{
+    const w = WEIGHTS[r.position];
+    const pool = pools[r.position];
+    let raw = 0;
+    for(const key in w){
+      const statKey = key==='deaths10' ? 'deaths10' : key;
+      const st = pool[statKey];
+      let z = st.sd>0 ? (r[statKey]-st.mean)/st.sd : 0;
+      if(key==='deaths10') z = -z; // fewer deaths per 10 = better
+      raw += z * w[key];
+    }
+    r._rawImpact = raw;
+  });
+  // scale raw impact to a friendly 0-100 across whole pool
+  const allRaw = INSTANCES.map(r=>r._rawImpact);
+  const rm = mean(allRaw), rsd = stdev(allRaw, rm) || 1;
+  INSTANCES.forEach(r=>{
+    const z = (r._rawImpact - rm)/rsd;
+    r.impactScore = Math.max(0, Math.min(100, 50 + z*16));
+  });
+}
+
+function playerSummaries(){
+  const byPlayer = {};
+  FRIEND_IDS.forEach(id=> byPlayer[id] = {
+    account_id:id, games:0, wins:0, instances:[],
+    posCounts:{1:0,2:0,3:0,4:0,5:0},
+  });
+  INSTANCES.forEach(r=>{
+    const b = byPlayer[r.account_id];
+    if(!b) return;
+    b.games++;
+    if(r.win) b.wins++;
+    b.instances.push(r);
+    b.posCounts[r.position]++;
+  });
+  Object.values(byPlayer).forEach(b=>{
+    b.winRate = b.games ? b.wins/b.games : 0;
+    b.avgImpact = mean(b.instances.map(r=>r.impactScore));
+    b.avgKills = mean(b.instances.map(r=>r.kills));
+    b.avgDeaths = mean(b.instances.map(r=>r.deaths));
+    b.avgAssists = mean(b.instances.map(r=>r.assists));
+    b.avgGPM = mean(b.instances.map(r=>r.gpm));
+    b.avgXPM = mean(b.instances.map(r=>r.xpm));
+    b.avgLH = mean(b.instances.map(r=>r.last_hits));
+    b.avgWards = mean(b.instances.map(r=>r.wards));
+    b.mainPos = Object.entries(b.posCounts).sort((a,b2)=>b2[1]-a[1])[0]?.[0];
+  });
+  return byPlayer;
+}
+
+function computeStacks(){
+  const sizes = {2:{},3:{},4:{},5:{}};
+  for(const mid in MATCHES){
+    const m = MATCHES[mid];
+    if(!m.players || m.players.length<10) continue;
+    const radiant = m.players.filter(p=>p.player_slot<128).map(p=>p.account_id).filter(isFriend);
+    const dire = m.players.filter(p=>p.player_slot>=128).map(p=>p.account_id).filter(isFriend);
+    [{team:radiant,isR:true},{team:dire,isR:false}].forEach(grp=>{
+      const size = grp.team.length;
+      if(size<2 || size>5) return;
+      const key = [...grp.team].sort((a,b)=>a-b).join(',');
+      const bucket = sizes[size];
+      if(!bucket[key]) bucket[key] = {members:[...grp.team].sort((a,b)=>a-b), games:0, wins:0};
+      bucket[key].games++;
+      if(m.radiant_win===grp.isR) bucket[key].wins++;
+    });
+  }
+  const out = {};
+  for(const size in sizes){
+    out[size] = Object.values(sizes[size])
+      .map(s=>({...s, winRate: s.wins/s.games}))
+      .filter(s=>s.games>=MIN_GAMES_FOR_STACK)
+      .sort((a,b)=> b.winRate-a.winRate || b.games-a.games);
+  }
+  return out;
+}
+
+function computeRecords(){
+  const defs = [
+    {key:'last_hits', label:'Most Last Hits (Single Game)', unit:''},
+    {key:'gpm', label:'Highest GPM (Single Game)', unit:''},
+    {key:'xpm', label:'Highest XPM (Single Game)', unit:''},
+    {key:'kills', label:'Most Kills (Single Game)', unit:''},
+    {key:'deaths', label:'Most Deaths (Single Game)', unit:'💀'},
+    {key:'assists', label:'Most Assists (Single Game)', unit:''},
+    {key:'hero_damage', label:'Most Hero Damage', unit:''},
+    {key:'hero_healing', label:'Most Hero Healing', unit:''},
+    {key:'wards', label:'Most Wards Placed', unit:''},
+    {key:'buyback_count', label:'Most Buybacks (Single Game)', unit:''},
+    {key:'net_worth', label:'Highest Net Worth', unit:''},
+    {key:'duration', label:'Longest Game', unit:'min', transform:v=>Math.round(v/60)},
+  ];
+  return defs.map(d=>{
+    const sorted = [...INSTANCES].sort((a,b)=>b[d.key]-a[d.key]);
+    const top = sorted[0];
+    return { ...d, value: top ? (d.transform?d.transform(top[d.key]):top[d.key]) : null, instance: top };
+  });
+}
+
+function computeAwards(byPlayer){
+  const awards = [];
+  const withMin = Object.values(byPlayer).filter(p=>p.games>=MIN_GAMES_FOR_RANKING);
+
+  // Iron Man - fewest deaths per game
+  if(withMin.length){
+    const best = [...withMin].sort((a,b)=>a.avgDeaths-b.avgDeaths)[0];
+    awards.push({icon:'🛡️', title:'Iron Man', desc:'Fewest deaths per game on average.', who:best.account_id, stat:`${fmt(best.avgDeaths,1)} deaths/game avg`});
+  }
+  // Feeder award - highest deaths per game
+  if(withMin.length){
+    const worst = [...withMin].sort((a,b)=>b.avgDeaths-a.avgDeaths)[0];
+    awards.push({icon:'🍗', title:'Buffet Table', desc:'Highest average deaths per game. Every game is an all-you-can-eat.', who:worst.account_id, stat:`${fmt(worst.avgDeaths,1)} deaths/game avg`});
+  }
+  // Farmer supreme - highest avg LH among P1/P2
+  {
+    const carries = INSTANCES.filter(r=>r.position===1||r.position===2);
+    const byAcc = {};
+    carries.forEach(r=>{ (byAcc[r.account_id]=byAcc[r.account_id]||[]).push(r.last_hits); });
+    let best=null, bestVal=-1;
+    for(const acc in byAcc){ if(byAcc[acc].length<2) continue; const v=mean(byAcc[acc]); if(v>bestVal){bestVal=v; best=acc;} }
+    if(best) awards.push({icon:'🌾', title:'Farmer Supreme', desc:'Best average last hits from a core position.', who:Number(best), stat:`${fmt(bestVal,0)} LH avg (P1/P2 games)`});
+  }
+  // Ward Whisperer - most total wards among P4/P5
+  {
+    const sups = INSTANCES.filter(r=>r.position===4||r.position===5);
+    const byAcc = {};
+    sups.forEach(r=>{ byAcc[r.account_id]=(byAcc[r.account_id]||0)+r.wards; });
+    const entries = Object.entries(byAcc).sort((a,b)=>b[1]-a[1]);
+    if(entries.length) awards.push({icon:'👁️', title:'Ward Whisperer', desc:'Most total wards placed across all support games.', who:Number(entries[0][0]), stat:`${entries[0][1]} wards total`});
+  }
+  // Buyback Addict
+  {
+    const byAcc = {};
+    INSTANCES.forEach(r=>{ byAcc[r.account_id]=(byAcc[r.account_id]||0)+r.buyback_count; });
+    const entries = Object.entries(byAcc).sort((a,b)=>b[1]-a[1]);
+    if(entries.length && entries[0][1]>0) awards.push({icon:'💰', title:'Buyback Addict', desc:'Spent the most gold refusing to stay dead.', who:Number(entries[0][0]), stat:`${entries[0][1]} buybacks total`});
+  }
+  // Menace - highest avg kill participation
+  if(withMin.length){
+    const byAcc = {};
+    INSTANCES.forEach(r=>{ (byAcc[r.account_id]=byAcc[r.account_id]||[]).push(r.kp); });
+    let best=null,bestVal=-1;
+    for(const acc in byAcc){ const v=mean(byAcc[acc]); if(v>bestVal){bestVal=v;best=acc;} }
+    if(best) awards.push({icon:'⚔️', title:'The Menace', desc:'Highest average kill participation.', who:Number(best), stat:`${fmtPct(bestVal)} kill participation`});
+  }
+  // Green Parking - worst last hits for a P1
+  {
+    const carries = INSTANCES.filter(r=>r.position===1);
+    if(carries.length){
+      const worst = [...carries].sort((a,b)=>a.last_hits-b.last_hits)[0];
+      awards.push({icon:'🅿️', title:'Green Parking', desc:'Lowest last hit count while playing the Carry position.', who:worst.account_id, stat:`${worst.last_hits} LH as Position 1`});
+    }
+  }
+  // Nightmare Fuel - biggest single game deaths spike
+  {
+    const worst = [...INSTANCES].sort((a,b)=>b.deaths-a.deaths)[0];
+    if(worst) awards.push({icon:'😱', title:'Nightmare Fuel', desc:'The single worst death count in one game.', who:worst.account_id, stat:`${worst.deaths} deaths in one Turbo game`});
+  }
+  // Support Carry - highest impact score achieved from a support position
+  {
+    const supGames = INSTANCES.filter(r=>r.position===4||r.position===5);
+    if(supGames.length){
+      const best = [...supGames].sort((a,b)=>b.impactScore-a.impactScore)[0];
+      awards.push({icon:'👑', title:'Support Carried The Game', desc:'Highest single-game impact score from a support slot.', who:best.account_id, stat:`${fmt(best.impactScore,0)} impact as ${POSITION_META[best.position].label}`});
+    }
+  }
+  return awards;
+}
+
+/* ============================= RENDERING ============================= */
+function nameOf(id){ return PLAYER_NAMES[id] || `Player ${id}`; }
+function avatarImg(id){
+  const url = PLAYER_AVATARS[id];
+  return url ? `<img class="avatar" src="${url}" alt="">` : `<div class="avatar"></div>`;
+}
+function roleBadge(pos){
+  const meta = POSITION_META[pos];
+  if(!meta) return '';
+  return `<span class="role-badge ${meta.cls}"><span class="chip" style="background:currentColor"></span>${meta.label}</span>`;
+}
+
+function renderHeroMeta(byPlayer){
+  const totalGames = INSTANCES.length ? Object.keys(MATCHES).length : 0;
+  const dateRange = INSTANCES.length ? Math.round((Date.now()/1000 - Math.min(...Object.values(MATCHES).map(m=>m.start_time)))/86400) : DAYS_BACK;
+  $('#heroMeta').innerHTML = `
+    <div class="hero-stat"><div class="num">${totalGames}</div><div class="lbl">Turbo Games Tracked</div></div>
+    <div class="hero-stat"><div class="num">${FRIEND_IDS.length}</div><div class="lbl">Players</div></div>
+    <div class="hero-stat"><div class="num">${dateRange}d</div><div class="lbl">Window Covered</div></div>
+  `;
+}
+
+function renderLeaderboard(byPlayer){
+  const arr = Object.values(byPlayer).filter(p=>p.games>0).sort((a,b)=>b.avgImpact-a.avgImpact);
+  const tierNames = ['Main Character','Actually Good','Solid Mid','Fine, I Guess','Mid Mid','Feeding With Style','Bought The Game','Certified Griefer'];
+  const cards = arr.map((p,i)=>{
+    const tier = tierNames[i] || `Rank ${i+1}`;
+    const lowSample = p.games < MIN_GAMES_FOR_RANKING;
+    const posMix = Object.entries(p.posCounts).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1])
+      .map(([pos,ct])=>`<span class="role-badge ${POSITION_META[pos].cls}"><span class="chip" style="background:currentColor"></span>${POSITION_META[pos].short} ×${ct}</span>`).join('');
+    return `<div class="card pcard">
+      <div class="pcard-top">
+        <div>
+          <div class="tag-tier">${i+1}. ${tier}${lowSample?' <span style="color:var(--faint);font-weight:400;">(small sample)</span>':''}</div>
+          <div class="pcard-name">${nameOf(p.account_id)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="pcard-score">${fmt(p.avgImpact,0)}<span class="of100">/100</span></div>
+        </div>
+      </div>
+      <div class="scorebar-track"><div class="scorebar-fill" style="width:${p.avgImpact}%"></div></div>
+      <div class="pcard-meta">
+        <span><b>${p.games}</b> games</span>
+        <span><b>${fmtPct(p.winRate)}</b> win rate</span>
+        <span><b>${fmt(p.avgKills,1)}/${fmt(p.avgDeaths,1)}/${fmt(p.avgAssists,1)}</b> KDA avg</span>
+      </div>
+      <div class="pcard-role-mix">${posMix}</div>
+    </div>`;
+  }).join('');
+  $('#panel-leaderboard').innerHTML = `
+    <div class="section-title">Role-Weighted Impact Score</div>
+    <div class="section-desc">Every performance is scored against what your <em>specific role</em> in that game required — not raw stats. A 10/0/2 support beats a lazy 10/0/2 carry here. See Methodology for the exact formula.</div>
+    <div class="grid grid-2">${cards || '<div class="empty-note">No Turbo games found in this window.</div>'}</div>
+  `;
+}
+
+function renderWinRate(byPlayer){
+  const arr = Object.values(byPlayer).filter(p=>p.games>0).sort((a,b)=>b.winRate-a.winRate || b.games-a.games);
+  const rows = arr.map((p,i)=>`
+    <tr class="rowhover">
+      <td class="rank-cell ${i===0?'top1':i===1?'top2':i===2?'top3':''}">${i+1}</td>
+      <td><div class="player-cell">${avatarImg(p.account_id)}${nameOf(p.account_id)}</div></td>
+      <td class="mono">${p.wins}-${p.games-p.wins}</td>
+      <td class="num-strong ${p.winRate>=0.5?'win':'loss'}">${fmtPct(p.winRate)}</td>
+      <td>${p.games}</td>
+      <td>${roleBadge(Number(p.mainPos))}</td>
+    </tr>`).join('');
+  $('#panel-winrate').innerHTML = `
+    <div class="section-title">Win Rate Leaderboard</div>
+    <div class="section-desc">Ranked purely on wins and losses in tracked Turbo games — no impact scoring here, just results.</div>
+    <div class="card"><table>
+      <thead><tr><th></th><th>Player</th><th>Record</th><th>Win Rate</th><th>Games</th><th>Main Role</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" class="empty-note">No data yet</td></tr>'}</tbody>
+    </table></div>
+  `;
+}
+
+function renderStacks(stacks){
+  const sizeLabels = {2:'Duos',3:'Trios',4:'Quads',5:'Full 5-Stack'};
+  let html = `<div class="section-title">Stack Win Rates</div>
+    <div class="section-desc">Only counts games where these exact friends ended up on the same team (minimum ${MIN_GAMES_FOR_STACK} games together). Doesn't require queuing in the same party — just fighting on the same side.</div>`;
+  [2,3,4,5].forEach(size=>{
+    const list = stacks[size] || [];
+    html += `<div class="stack-size-block"><div class="stack-size-title">${sizeLabels[size]} <span class="n">(${list.length})</span></div><div class="card">`;
+    if(!list.length){
+      html += `<div class="empty-note">Not enough repeat ${sizeLabels[size].toLowerCase()} yet (need ${MIN_GAMES_FOR_STACK}+ shared games).</div>`;
+    } else {
+      html += list.slice(0,8).map(s=>`
+        <div class="stack-row">
+          <div class="stack-members">${s.members.map((id,i)=>`<span>${nameOf(id)}</span>${i<s.members.length-1?'<span class="plus">+</span>':''}`).join('')}</div>
+          <div style="text-align:right;">
+            <div class="stack-wr ${s.winRate>=0.5?'win':'loss'}">${fmtPct(s.winRate)}</div>
+            <div class="stack-games">${s.wins}-${s.games-s.wins} · ${s.games} games</div>
+          </div>
+        </div>`).join('');
+    }
+    html += `</div></div>`;
+  });
+  $('#panel-stacks').innerHTML = html;
+}
+
+function renderRecords(records){
+  const cards = records.map(r=>{
+    if(!r.instance) return '';
+    return `<div class="card record-card">
+      <div class="record-label">${r.label}</div>
+      <div class="record-value">${r.value}${r.unit?' '+r.unit:''}</div>
+      <div class="record-who">${nameOf(r.instance.account_id)} · ${roleBadge(r.instance.position)}</div>
+    </div>`;
+  }).join('');
+  $('#panel-records').innerHTML = `
+    <div class="section-title">Records Board</div>
+    <div class="section-desc">Peak single-game performances across every tracked Turbo match.</div>
+    <div class="grid grid-4">${cards}</div>
+  `;
+}
+
+function renderAwards(awards){
+  const cards = awards.map(a=>`
+    <div class="card award-card">
+      <div class="award-icon">${a.icon}</div>
+      <div>
+        <div class="award-title">${a.title}</div>
+        <div class="award-desc">${a.desc}</div>
+        <div class="award-who">${nameOf(a.who)}</div>
+        <div class="award-stat">${a.stat}</div>
+      </div>
+    </div>`).join('');
+  $('#panel-awards').innerHTML = `
+    <div class="section-title">Superlatives</div>
+    <div class="section-desc">The hall of fame — and hall of shame.</div>
+    <div class="grid grid-3">${cards || '<div class="empty-note">Not enough data yet.</div>'}</div>
+  `;
+}
+
+function renderMatches(){
+  const sorted = [...Object.values(MATCHES)].sort((a,b)=>b.start_time-a.start_time).slice(0,40);
+  const rows = sorted.map(m=>{
+    const friendsIn = m.players.filter(p=>isFriend(p.account_id));
+    const names = friendsIn.map(p=>{
+      const inst = INSTANCES.find(r=>r.match_id===m.match_id && r.account_id===p.account_id);
+      const won = inst ? inst.win : null;
+      return `<span class="${won===true?'win':won===false?'loss':''}" style="margin-right:8px;">${nameOf(p.account_id)}${inst?` (${roleBadge(inst.position)})`:''}</span>`;
+    }).join(' ');
+    const date = new Date(m.start_time*1000).toLocaleDateString();
+    return `<tr class="rowhover">
+      <td class="mono">${date}</td>
+      <td class="mono">${Math.round(m.duration/60)}m</td>
+      <td>${names}</td>
+    </tr>`;
+  }).join('');
+  $('#panel-matches').innerHTML = `
+    <div class="section-title">Recent Match Log</div>
+    <div class="section-desc">Last 40 tracked Turbo games, most recent first. Green name = won that game.</div>
+    <div class="card"><table>
+      <thead><tr><th>Date</th><th>Length</th><th>Friends in this game</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="3" class="empty-note">No games yet</td></tr>'}</tbody>
+    </table></div>
+  `;
+}
+
+function renderMethodology(){
+  $('#panel-method').innerHTML = `
+    <div class="section-title">How this is scored</div>
+    <div class="card methodology">
+      <h4>Position detection</h4>
+      Every match, each team's 5 players are ranked by in-game net worth. Highest net worth = Position 1 (Carry), down to lowest = Position 5 (Hard Support). This is a heuristic — Turbo games often skip clean laning, so it isn't perfect, but it's consistent and self-correcting across a large sample.
+
+      <h4>Impact Score (0–100)</h4>
+      For every stat, all instances of a given position across the whole tracked dataset are pooled to get a mean and standard deviation. Each performance is converted to a z-score against players at the <em>same position</em>, then combined using role-specific weights:
+      <br><br>
+      <code>Carry</code>: last hits, GPM, hero damage, kills, fewer deaths<br>
+      <code>Mid</code>: GPM, XPM, hero damage, kill participation, fewer deaths<br>
+      <code>Offlane</code>: kill participation, assists, hero damage, net worth, fewer deaths<br>
+      <code>Soft Support</code>: assists, wards placed, kill participation, healing, fewer deaths<br>
+      <code>Hard Support</code>: assists, wards placed, healing, kill participation, fewer deaths
+      <br><br>
+      The weighted z-score is then rescaled to a friendlier 0–100 range, centered around 50.
+
+      <h4>Rank tiers</h4>
+      Purely for fun — ordinal joke titles based on average Impact Score rank among your group of 8, not a real MMR or medal.
+
+      <h4>Stacks</h4>
+      Counts any game where the exact same set of friends ended up on the same team, regardless of party grouping. Minimum ${MIN_GAMES_FOR_STACK} shared games to appear on the board.
+
+      <h4>Caching</h4>
+      Match details are cached locally after first fetch, so reloading the page only pulls new games since your last visit.
+    </div>
+  `;
+}
+
+/* ============================= NAME EDITING ============================= */
+function attachNameEditing(){
+  // simple approach: click a player's name in leaderboard cards to rename (delegated)
+}
+
+/* ============================= INIT ============================= */
+function setupTabs(){
+  $$('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      $$('.tab').forEach(t=>t.classList.remove('active'));
+      $$('.panel').forEach(p=>p.classList.remove('active'));
+      tab.classList.add('active');
+      $('#panel-'+tab.dataset.tab).classList.add('active');
+    });
+  });
+}
+
+async function runPipeline(){
+  $('#errbox').style.display='none';
+  $('#app').style.display='none';
+  $('#loadstate').style.display='block';
+  $('#refreshBtn').disabled = true;
+  try{
+    await loadSavedNames();
+    await loadProfiles();
+    const matchIdMap = await loadMatchLists();
+    const matchIds = Array.from(matchIdMap.keys());
+    if(matchIds.length===0){
+      const errNote = (matchIdMap._errors && matchIdMap._errors.length)
+        ? `\n\n${matchIdMap._errors.length}/${FRIEND_IDS.length} player requests errored:\n` + matchIdMap._errors.slice(0,5).map(e=>`Player ${e.item}: ${e.error}`).join('\n')
+        : '\n\nAll 8 player requests succeeded with 0 turbo matches in range — double check the account IDs are correct Steam32 IDs.';
+      showError('No Turbo matches found for these players in the last '+DAYS_BACK+' days.'+errNote);
+      $('#loadstate').style.display='none';
+      $('#refreshBtn').disabled = false;
+      return;
+    }
+    await loadMatchDetails(matchIds);
+    setLoad('Crunching the numbers…');
+    buildInstances();
+    if(INSTANCES.length===0){
+      showError('Found '+matchIds.length+' Turbo matches, but could not match any players to account IDs. The match data on OpenDota may be missing account_id (privacy setting "expose match data" may be off for some players).');
+      $('#loadstate').style.display='none';
+      $('#refreshBtn').disabled = false;
+      return;
+    }
+    computeImpactScores();
+    const byPlayer = playerSummaries();
+    const stacks = computeStacks();
+    const records = computeRecords();
+    const awards = computeAwards(byPlayer);
+
+    renderHeroMeta(byPlayer);
+    renderLeaderboard(byPlayer);
+    renderWinRate(byPlayer);
+    renderStacks(stacks);
+    renderRecords(records);
+    renderAwards(awards);
+    renderMatches();
+    renderMethodology();
+
+    $('#cacheNote').textContent = `${Object.keys(MATCHES).length} games in local cache`;
+    $('#loadstate').style.display='none';
+    $('#app').style.display='block';
+  }catch(e){
+    console.error(e);
+    showError('Something went wrong pulling data from OpenDota:\n\n'+(e.message||e)+'\n\nOpenDota may be rate-limiting or temporarily down — try Refresh again in a moment.');
+    $('#loadstate').style.display='none';
+  }finally{
+    $('#refreshBtn').disabled = false;
+  }
+}
+
+$('#refreshBtn').addEventListener('click', runPipeline);
+setupTabs();
+runPipeline();
+</script>
+</body>
+</html>
