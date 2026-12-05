@@ -324,7 +324,7 @@ footer{text-align:center; padding:40px 20px 0; font-family:var(--mono); font-siz
     <div class="panel" id="panel-method"></div>
   </div>
 
-  <footer>GITS — Data via OpenDota public API · Not affiliated with Valve · Position inferred from 10-min net worth + hero role + lane role, not an official label</footer>
+  <footer>GITS — Data via OpenDota public API · Not affiliated with Valve · Position from OpenDota's parsed lanes (net worth for unparsed games), not an official label</footer>
 </div>
 
 <script src="lib/scoring.js"></script>
@@ -716,23 +716,35 @@ function buildInstances(){
     const direKills = dire.reduce((s,p)=>s+p.kills,0);
 
     [ {team:radiant, isRadiant:true, teamKills:radiantKills}, {team:dire, isRadiant:false, teamKills:direKills} ].forEach(grp=>{
-      // Rank by net worth AT THE 10-MINUTE MARK when the match is parsed
-      // (via gold_t) rather than end-of-game net worth — this is who was
-      // actually being funneled farm early on, before a support's late-game
-      // kill streak or a core's bad game can distort the picture. Falls back
-      // to end-of-game net worth for unparsed matches (no gold_t available).
-      // All 5 players on a team use the same basis — never mix early/late
-      // within one ranking, that would be an unfair comparison.
+      // Parsed matches: OpenDota's detected lanes decide the role (mid = P2,
+      // safe lane = P1 + P5, off lane = P3 + P4, roamers are supports), and
+      // early farm only separates the core from the support sharing a lane.
+      // See assignLanePositions in lib/scoring.js.
+      const allHaveEarlyLh = grp.team.every(p=>Array.isArray(p.lh_t) && p.lh_t.length > 10);
       const allHaveEarlyGold = grp.team.every(p=>Array.isArray(p.gold_t) && p.gold_t.length > 10);
-      const netWorthBasis = p => allHaveEarlyGold ? p.gold_t[10] : p.net_worth;
+      const earlyFarm = p => allHaveEarlyLh
+        ? p.lh_t[10]*1000 + (allHaveEarlyGold ? p.gold_t[10]/10 : 0)   // last hits at 10 min, gold as tiebreak
+        : (allHaveEarlyGold ? p.gold_t[10] : p.net_worth);
+      const lanePositions = assignLanePositions(grp.team.map(p=>({
+        lane_role: p.lane_role, is_roaming: p.is_roaming === true, farm: earlyFarm(p),
+      })));
 
-      const byNetWorth = [...grp.team].sort((a,b)=>netWorthBasis(b)-netWorthBasis(a));
-      const withHint = byNetWorth.map((p,i)=>({
-        p,
-        netWorthRank: i+1,
-        blended: (i+1)*0.55 + heroPositionHint(HERO_META, p.hero_id)*0.30 + laneRoleHint(p.lane_role)*0.15,
-      }));
-      const sorted = withHint.sort((a,b)=>a.blended-b.blended).map(x=>x.p);
+      let sorted, positionSource;
+      if(lanePositions){
+        positionSource = 'lanes';
+        sorted = new Array(5);
+        grp.team.forEach((p,i)=>{ sorted[lanePositions[i]-1] = p; });
+      } else {
+        // Unparsed match (no lane data): rank by net worth at 10 minutes, or
+        // end-of-game net worth without per-minute data, blended with a hero
+        // role hint. All 5 players on a team use the same basis.
+        positionSource = 'networth';
+        const netWorthBasis = p => allHaveEarlyGold ? p.gold_t[10] : p.net_worth;
+        sorted = [...grp.team]
+          .sort((a,b)=>netWorthBasis(b)-netWorthBasis(a))
+          .map((p,i)=>({ p, blended: (i+1)*0.55 + heroPositionHint(HERO_META, p.hero_id)*0.30 + laneRoleHint(p.lane_role)*0.15 }))
+          .sort((a,b)=>a.blended-b.blended).map(x=>x.p);
+      }
       sorted.forEach((p,i)=>{
         if(!isFriend(p.account_id)) return;
         const position = i+1; // 1-5
@@ -744,7 +756,7 @@ function buildInstances(){
           match_id: m.match_id,
           start_time: m.start_time,
           duration: m.duration,
-          position, win,
+          position, win, position_source: positionSource,
           hero_id: p.hero_id,
           kills:p.kills, deaths:p.deaths, assists:p.assists,
           last_hits:p.last_hits, denies:p.denies,
@@ -1458,7 +1470,7 @@ function renderDraftAssistant(byPlayer){
 
   $('#panel-draft').innerHTML = `
     <div class="section-title">Draft Helper</div>
-    <div class="section-desc">Pick who's playing and their position. Suggestions come straight from GITS's own tracked games: each player's best proven hero in that role (5+ games and a winning record where they have one, with win rates smoothed so a lucky streak doesn't beat a solid record), heroes they keep losing on, and the hero pairings that have won or lost together in this group. No hero is suggested twice.</div>
+    <div class="section-desc">Pick who's playing and their position. Suggestions come straight from GITS's own tracked games: each player's best proven hero in that role (10+ games and a winning record where they have one, with win rates smoothed so a lucky streak doesn't beat a solid record), heroes they keep losing on, and the hero pairings that have won or lost together in this group. No hero is suggested twice.</div>
     <div class="card" style="padding:18px;">
       <div id="draftPlayerList">${rows}</div>
       <div style="display:flex; align-items:center; gap:12px; margin-top:16px;">
@@ -1520,7 +1532,7 @@ function runDraftHelper(){
     const pick = p.pick
       ? `<div style="font-size:16px; margin:6px 0 2px;"><b>${heroName(p.pick.hero_id)}</b> <span class="mono" style="color:var(--muted); font-size:12px;">${draftRecord(p.pick)}</span></div>`
       : `<div style="margin:6px 0 2px; color:var(--muted);">Not enough games yet to suggest a hero.</div>`;
-    const small = p.smallSample ? `<div class="mono" style="color:var(--muted); font-size:11px;">Small sample: no hero with 5+ games and a winning record in this role yet.</div>` : '';
+    const small = p.smallSample ? `<div class="mono" style="color:var(--muted); font-size:11px;">Small sample: no hero with 10+ games and a winning record in this role yet.</div>` : '';
     const fallback = p.anyPosition && p.pick ? `<div class="mono" style="color:var(--muted); font-size:11px;">Little history as ${POSITION_META[p.position].label}, so this uses their games in any role.</div>` : '';
     const alts = p.alternatives.length ? `<div style="font-size:12.5px; margin-top:4px;">Also good: ${p.alternatives.map(h=>`${heroName(h.hero_id)} <span class="mono" style="color:var(--muted);">${draftRecord(h)}</span>`).join(', ')}</div>` : '';
     const avoid = p.avoid.length ? `<div style="font-size:12.5px; margin-top:4px; color:#f0b3ab;">Avoid: ${p.avoid.map(h=>`${heroName(h.hero_id)} <span class="mono">${draftRecord(h)}</span>`).join(', ')}</div>` : '';
@@ -1590,7 +1602,7 @@ function renderMethodology(){
     <div class="section-title">How this is scored</div>
     <div class="card methodology">
       <h4>Position detection</h4>
-      Every match, each team's 5 players are ranked by net worth <em>at the 10-minute mark</em> when the match is parsed (1 = richest at that point) — not end-of-game net worth, since a support's late kill streak or a core's bad game can otherwise distort who looks like the carry. Falls back to end-of-game net worth for unparsed matches, where per-minute data isn't available. That rank is blended with two more signals: a role hint from the hero itself (55% net worth rank / 30% hero role / 15% lane role) — pure Carry heroes pull toward Position 1, pure Support heroes pull toward Position 5, a jungling player (OpenDota's own lane_role) pulls toward Support since jungling is overwhelmingly a support pattern in pub/Turbo play. Lane role can't by itself tell a lane-partner carry from their support — both read the same lane — so it's used narrowly for the jungle case rather than as a general tiebreaker. It's still a heuristic, not an official Valve label — no such label exists — but blending three independent signals is meaningfully more accurate than any one alone.
+      For parsed matches (most of them), positions come from the lanes OpenDota detected: the mid player is Position 2, the two safe-lane players are Positions 1 and 5, and the two off-lane players are Positions 3 and 4. Inside each lane, whoever had more last hits at 10 minutes is the core and the other is the support. Anyone OpenDota flagged as roaming counts as a support, and unusual layouts (trilanes, junglers, two mids) are resolved by picking the most sensible fit for the whole team. Unparsed matches have no lane data, so those fall back to the old method: each team ranked by net worth (at 10 minutes when available), blended with a hero-role hint. It's still a heuristic, not an official Valve label, because no such label exists.
 
       <h4>Core / Support Leaderboard split</h4>
       The Leaderboard tab's Core section is Positions 1-3, <em>excluding</em> any game OpenDota flagged as roaming; the Support section is Positions 4-5 <em>plus</em> any roaming game, regardless of what position that game computed to. Roaming is a separate signal from OpenDota's own parsed data (did this player actually move around the map away from their lane), not something derived from net worth — so it catches a support-behaving game that the position heuristic might have misjudged from gold alone.

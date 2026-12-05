@@ -146,3 +146,11 @@ test('a proven hero must also be break-even; otherwise the small sample is used 
   assert.equal(d.players[0].pick.hero_id, 1);
   assert.equal(d.players[0].smallSample, true);
 });
+
+test('picks need 10+ games: a 12-game hero beats a 9-game one with a better record', () => {
+  const I = [];
+  games([[A, 1, 1]], 7, true, I); games([[A, 1, 1]], 2, false, I);     // 7-2, 9 games
+  games([[A, 2, 1]], 7, true, I); games([[A, 2, 1]], 5, false, I);     // 7-5, 12 games
+  const d = suggestDraft(I, [{ account_id: A, position: 1 }, { account_id: B, position: 2 }]);
+  assert.equal(d.players[0].pick.hero_id, 2);
+});

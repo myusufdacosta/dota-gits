@@ -25,7 +25,7 @@ A stats and analytics dashboard for a 9-player Dota 2 friend group, pulling live
 - Smart cache TTL — recent matches cache for 24 hours to allow for parse retries, but matches older than ~9 days cache permanently since Valve's replay files expire and can't be re-parsed
 - Auto-refresh that adapts to actual usage patterns (more frequent refresh during peak late-night play hours)
 - The scoring maths lives in its own module (`lib/scoring.js`) with a 33-test suite covering the role weights, z-score normalisation and game-phase splits, including regression tests for bugs found in real data
-- The Draft Helper replaced an earlier AI version: it suggests proven heroes (5+ games in the role, break-even or better) ranked by smoothed win rate, a rule tuned on the group's real data after 3-0 flukes kept beating 11-7 records, searches for the hero combination that is best for the whole team (no hero twice, nobody left without a pick if avoidable), and finds hero synergies from teammates in the same matches. It runs in the browser, so it costs nothing per use
+- The Draft Helper replaced an earlier AI version: it suggests proven heroes (10+ games in the role, break-even or better) ranked by smoothed win rate, a rule tuned on the group's real data after 3-0 flukes kept beating 11-7 records, searches for the hero combination that is best for the whole team (no hero twice, nobody left without a pick if avoidable), and finds hero synergies from teammates in the same matches. It runs in the browser, so it costs nothing per use
 
 ## Project layout
 
