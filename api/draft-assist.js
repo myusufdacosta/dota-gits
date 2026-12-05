@@ -4,6 +4,17 @@
 // tracked data) to Claude, asking for a coherent draft recommendation that
 // respects assigned positions, individual comfort pools, and normal Dota
 // drafting theory (damage type balance, initiation, wave clear, scaling).
+//
+// Cost controls: every call goes through checkDraftLimit (per-IP hourly and
+// site-wide daily caps in Redis), input is trimmed before it reaches the
+// prompt, and output is capped by max_tokens.
+
+import { getRedis } from './_lib/redis.js';
+import { checkDraftLimit, clientIp } from './_lib/rate-limit.js';
+
+const MAX_HEROES_PER_PLAYER = 10;
+const clip = (v, n) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, n);
+const num = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -12,9 +23,8 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({
-      error: 'ANTHROPIC_API_KEY is not set on this project. Add it in Vercel (Settings → Environment Variables) with a key from console.anthropic.com, then redeploy.',
-    });
+    console.error('draft-assist: ANTHROPIC_API_KEY is not set');
+    return res.status(503).json({ error: 'Draft assistant is unavailable right now.' });
   }
 
   let players;
@@ -27,6 +37,22 @@ export default async function handler(req, res) {
   if (!Array.isArray(players) || players.length < 2 || players.length > 5) {
     return res.status(400).json({ error: 'players must be an array of 2-5 selected players' });
   }
+
+  // Check the limit only once the request is valid, so typos don't burn quota.
+  const limit = await checkDraftLimit(getRedis(), clientIp(req));
+  if (!limit.ok) {
+    if (limit.retryAfter) res.setHeader('Retry-After', String(limit.retryAfter));
+    return res.status(limit.status).json({ error: limit.error });
+  }
+
+  // Trim whatever the client sent so a crafted body can't inflate the prompt.
+  players = players.map((p) => ({
+    name: clip(p?.name, 32) || 'Player',
+    position: num(p?.position),
+    heroPool: (Array.isArray(p?.heroPool) ? p.heroPool : []).slice(0, MAX_HEROES_PER_PLAYER).map((h) => ({
+      name: clip(h?.name, 32), games: num(h?.games), winRate: num(h?.winRate),
+    })),
+  }));
 
   const posLabel = { 1: 'Carry (Position 1)', 2: 'Mid (Position 2)', 3: 'Offlane (Position 3)', 4: 'Soft Support (Position 4)', 5: 'Hard Support (Position 5)' };
 
@@ -58,7 +84,7 @@ Keep it tight — for each player give: hero name, one-line reason. Then a 2-3 s
       },
       body: JSON.stringify({
         model: 'claude-sonnet-5',
-        max_tokens: 2000,
+        max_tokens: 1000, // a full answer is ~300 tokens; this caps the cost of any one call
         thinking: { type: 'disabled' }, // this task doesn't need deep reasoning — without this,
         // Sonnet 5's default adaptive thinking (effort: high) can silently consume the whole
         // max_tokens budget on invisible reasoning, leaving little/nothing for the actual answer
@@ -68,7 +94,8 @@ Keep it tight — for each player give: hero name, one-line reason. Then a 2-3 s
 
     if (!anthropicRes.ok) {
       const errBody = await anthropicRes.text().catch(() => '');
-      return res.status(anthropicRes.status).json({ error: 'Anthropic API error: ' + errBody });
+      console.error('draft-assist: Anthropic API error', anthropicRes.status, errBody);
+      return res.status(502).json({ error: 'The draft assistant failed. Try again in a moment.' });
     }
 
     const data = await anthropicRes.json();
@@ -78,13 +105,13 @@ Keep it tight — for each player give: hero name, one-line reason. Then a 2-3 s
       .join('\n');
 
     if (!text.trim()) {
-      return res.status(502).json({
-        error: `Claude returned an empty response (stop_reason: ${data.stop_reason || 'unknown'}). If this keeps happening, the token budget may need raising further.`,
-      });
+      console.error('draft-assist: empty response, stop_reason', data.stop_reason);
+      return res.status(502).json({ error: 'The draft assistant returned nothing. Try again.' });
     }
 
     return res.status(200).json({ text });
   } catch (e) {
-    return res.status(502).json({ error: 'Failed to reach Anthropic API: ' + (e.message || e) });
+    console.error('draft-assist: request failed', e);
+    return res.status(502).json({ error: 'The draft assistant failed. Try again in a moment.' });
   }
 }

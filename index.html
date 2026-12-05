@@ -1544,7 +1544,7 @@ async function runDraftAssist(){
     });
     const data = await res.json();
     if(!res.ok){
-      $('#draftOutput').innerHTML = `<div class="card draft-result" style="border-color:var(--dire); color:#f0b3ab;">${data.error || 'Something went wrong.'}</div>`;
+      $('#draftOutput').innerHTML = `<div class="card draft-result" style="border-color:var(--dire); color:#f0b3ab;">${String(data.error || 'Something went wrong.').replace(/</g,'&lt;')}</div>`;
       return;
     }
     $('#draftOutput').innerHTML = `<div class="card draft-result">${(data.text||'').replace(/</g,'&lt;')}</div>`;
