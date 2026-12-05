@@ -46,6 +46,18 @@ body{
 /* ---------- layout shell ---------- */
 .wrap{max-width:1180px; margin:0 auto; padding:0 20px 90px;}
 
+.window-check-bar{
+  max-width:1180px; margin:0 auto; padding:10px 20px;
+  display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+  border-bottom:1px solid var(--line);
+}
+.window-check-label{
+  display:flex; align-items:center; gap:6px; cursor:pointer;
+  font-family:var(--mono); font-size:12.5px; color:var(--muted); user-select:none;
+}
+.window-check-label:has(input:checked){ color:var(--gold); font-weight:600; }
+.window-check{ accent-color:var(--gold); cursor:pointer; width:14px; height:14px; }
+
 .hero{
   padding:56px 20px 32px;
   border-bottom:1px solid var(--line);
@@ -167,20 +179,47 @@ tr.rowhover:hover td{background:rgba(255,255,255,0.02);}
 .pcard{padding:18px 18px 16px;}
 .pcard-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px;}
 .pcard-name{font-family:var(--disp); font-weight:700; font-size:19px;}
+.pcard-record{font-family:var(--mono); font-weight:600; font-size:12.5px; margin-left:6px; vertical-align:middle;}
 .pcard-score{font-family:var(--mono); font-size:24px; font-weight:600; color:var(--gold); line-height:1;}
 .pcard-score .of100{font-size:12px; color:var(--faint); font-weight:400;}
 .pcard-meta{display:flex; gap:14px; flex-wrap:wrap; margin-top:12px; font-family:var(--mono); font-size:11px; color:var(--muted);}
 .pcard-meta b{color:var(--text); font-size:13px;}
 .pcard-role-mix{display:flex; gap:4px; margin-top:12px; flex-wrap:wrap;}
+.role-badge-btn{ border:1px solid transparent; cursor:pointer; transition:border-color .15s ease; -webkit-appearance:none; appearance:none; margin:0; padding:3px 8px; }
+.role-badge-btn:hover{ border-color:currentColor; }
+.role-badge-btn:active{ transform:translateY(1px); }
+
+.role-popover{
+  position:fixed; z-index:200; background:var(--surface2); border:1px solid var(--line); border-radius:6px;
+  padding:8px; width:280px; max-height:320px; overflow-y:auto; box-shadow:0 12px 32px rgba(0,0,0,0.5);
+  display:none;
+}
+.role-popover.open{ display:block; }
+.role-popover-title{ font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--faint); padding:4px 8px 8px; border-bottom:1px solid var(--line); margin-bottom:4px; }
+.role-popover a{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 8px; border-radius:4px;
+  font-family:var(--mono); font-size:11.5px; color:var(--text); text-decoration:none;
+}
+.role-popover a:hover{ background:rgba(255,255,255,0.06); }
+.role-popover a .rp-date{ color:var(--muted); flex-shrink:0; }
+.role-popover a .rp-hero{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0 8px; }
+.role-popover a .rp-result{ font-weight:600; flex-shrink:0; }
+.role-popover-empty{ padding:10px 8px; color:var(--faint); font-family:var(--mono); font-size:11.5px; }
 
 /* ---------- records ---------- */
 .record-card{padding:16px 18px;}
+.record-card-link{display:block; text-decoration:none; color:inherit; transition:border-color .15s ease, transform .1s ease;}
+.record-card-link:hover{border-color:var(--gold); transform:translateY(-1px);}
+.record-card-link:active{transform:translateY(0);}
 .record-label{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--faint); margin-bottom:8px;}
 .record-value{font-family:var(--disp); font-weight:700; font-size:26px; color:var(--gold); line-height:1;}
 .record-who{font-size:12.5px; color:var(--muted); margin-top:6px;}
 
 /* ---------- awards ---------- */
 .award-card{padding:20px; display:flex; gap:14px; align-items:flex-start;}
+.award-card-link{ text-decoration:none; color:inherit; transition:border-color .15s ease, transform .1s ease; }
+.award-card-link:hover{ border-color:var(--gold); transform:translateY(-1px); }
+.award-card-link:active{ transform:translateY(0); }
 .award-icon{font-size:26px; line-height:1; flex-shrink:0; width:36px; text-align:center;}
 .award-title{font-family:var(--disp); font-weight:700; font-size:16px; margin-bottom:3px;}
 .award-desc{font-size:12.5px; color:var(--muted); line-height:1.5; margin-bottom:8px;}
@@ -201,6 +240,18 @@ tr.rowhover:hover td{background:rgba(255,255,255,0.02);}
 
 /* ---------- methodology ---------- */
 .methodology{padding:20px; font-size:13px; color:var(--muted); line-height:1.7;}
+
+.draft-row{display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.04);}
+.draft-row:last-child{border-bottom:none;}
+.draft-row input[type=checkbox]{width:16px; height:16px; accent-color:var(--gold); cursor:pointer; flex-shrink:0;}
+.draft-row .player-cell{flex:1;}
+.draft-row select{
+  background:var(--surface2); color:var(--text); border:1px solid var(--line); border-radius:4px;
+  font-family:var(--mono); font-size:12px; padding:6px 10px; cursor:pointer;
+}
+.draft-row select:disabled{opacity:0.4; cursor:not-allowed;}
+.draft-result{padding:20px; font-size:13.5px; line-height:1.7; white-space:pre-wrap; color:var(--text);}
+.draft-loading{padding:20px; font-family:var(--mono); font-size:12.5px; color:var(--muted);}
 .methodology h4{color:var(--text); font-family:var(--disp); font-size:14px; margin:16px 0 6px;}
 .methodology h4:first-child{margin-top:0;}
 .methodology code{font-family:var(--mono); background:var(--surface2); padding:1px 5px; border-radius:3px; font-size:12px; color:var(--gold);}
@@ -215,15 +266,23 @@ footer{text-align:center; padding:40px 20px 0; font-family:var(--mono); font-siz
 </head>
 <body>
 
+<div class="window-check-bar">
+  <span class="mono" style="font-size:11px; color:var(--faint); text-transform:uppercase; letter-spacing:0.06em;">Window:</span>
+  <label class="window-check-label"><input type="checkbox" class="window-check" data-days="30"> 1 Month</label>
+  <label class="window-check-label"><input type="checkbox" class="window-check" data-days="91"> 3 Months</label>
+  <label class="window-check-label"><input type="checkbox" class="window-check" data-days="182"> 6 Months</label>
+</div>
+
 <div class="hero">
   <div class="hero-inner">
-    <div class="eyebrow"><span class="dot"></span> GAMING IN THE SHADE · TURBO ONLY · LAST 90 DAYS</div>
+    <div class="eyebrow"><span class="dot"></span> GAMING IN THE SHADE · TURBO ONLY · <span id="windowLabel">LAST 6 MONTHS</span></div>
     <h1>GITS</h1>
     <div class="subtitle">GITS's own record of who actually shows up in Turbo — every last hit, every feed, every unearned kill, weighted against what your role owed the team. Refresh anytime; it pulls fresh from OpenDota.</div>
     <div class="hero-meta" id="heroMeta"></div>
     <div class="hero-actions">
       <button class="btn primary" id="refreshBtn">Refresh data</button>
       <span class="mono" id="cacheNote" style="font-size:11px;color:var(--faint);"></span>
+      <span class="mono" style="font-size:11px;color:var(--faint);">· auto-refreshes every 3h (hourly 9pm–1am SAST) while this tab's open</span>
     </div>
   </div>
 </div>
@@ -237,6 +296,7 @@ footer{text-align:center; padding:40px 20px 0; font-family:var(--mono); font-siz
   </div>
 
   <div id="app" style="display:none;">
+    <div id="rolePopover" class="role-popover"></div>
     <div class="tabs" id="tabs">
       <button class="tab active" data-tab="leaderboard">Leaderboard</button>
       <button class="tab" data-tab="winrate">Win Rate</button>
@@ -244,6 +304,10 @@ footer{text-align:center; padding:40px 20px 0; font-family:var(--mono); font-siz
       <button class="tab" data-tab="records">Records</button>
       <button class="tab" data-tab="awards">Awards</button>
       <button class="tab" data-tab="matches">Match Log</button>
+      <button class="tab" data-tab="shade">Shade Report</button>
+      <button class="tab" data-tab="medal">Est. Medal</button>
+      <button class="tab" data-tab="phases">Game Phases</button>
+      <button class="tab" data-tab="draft">Draft Assistant</button>
       <button class="tab" data-tab="method">Methodology</button>
     </div>
 
@@ -253,43 +317,128 @@ footer{text-align:center; padding:40px 20px 0; font-family:var(--mono); font-siz
     <div class="panel" id="panel-records"></div>
     <div class="panel" id="panel-awards"></div>
     <div class="panel" id="panel-matches"></div>
+    <div class="panel" id="panel-shade"></div>
+    <div class="panel" id="panel-medal"></div>
+    <div class="panel" id="panel-phases"></div>
+    <div class="panel" id="panel-draft"></div>
     <div class="panel" id="panel-method"></div>
   </div>
 
-  <footer>GITS — Data via OpenDota public API · Not affiliated with Valve · Position inferred from in-match net worth rank, not lane data</footer>
+  <footer>GITS — Data via OpenDota public API · Not affiliated with Valve · Position inferred from 10-min net worth + hero role + lane role, not an official label</footer>
 </div>
 
+<script src="lib/scoring.js"></script>
 <script>
+/* POSITION_META, WEIGHTS, MEDAL_BANDS, TURBO_ECONOMY_FACTOR, mean, stdev,
+   heroPositionHint, benchmarkPercentile, instanceSkillPercentile,
+   percentileToMedal, rankTierToPercentile, rankTierToLabel, computePhaseStats
+   all come from lib/scoring.js (loaded above) — kept there so they're unit
+   testable outside the browser. Don't redefine them here. */
 /* ============================= CONFIG ============================= */
-const FRIEND_IDS = [91262453,103359047,175322242,202328654,313225649,146655393,1411688751,117730952];
+const FRIEND_IDS = [91262453,103359047,175322242,202328654,313225649,146655393,1411688751,117730952,107039798,885014997];
 const GAME_MODE_TURBO = 23;
-const DAYS_BACK = 90;
-const API = 'https://api.opendota.com/api';
+let DAYS_BACK = 182; // persisted window choice, default 6 months
+try{ const saved = Number(localStorage.getItem('gits-days-back')); if(saved) DAYS_BACK = saved; }catch(e){}
+const API = '/api'; // our own Vercel functions — they proxy + shared-cache OpenDota via Firestore
 const MIN_GAMES_FOR_RANKING = 3;
 const MIN_GAMES_FOR_STACK = 2;
-
-const POSITION_META = {
-  1:{label:'Carry',      short:'P1', cls:'role-p1'},
-  2:{label:'Mid',        short:'P2', cls:'role-p2'},
-  3:{label:'Offlane',    short:'P3', cls:'role-p3'},
-  4:{label:'Soft Sup',   short:'P4', cls:'role-p4'},
-  5:{label:'Hard Sup',   short:'P5', cls:'role-p5'},
-};
-
-// weights per position across derived rate stats. deaths is inverted (fewer=better) automatically.
-const WEIGHTS = {
-  1:{ lh10:0.30, gpm:0.22, dmg10:0.18, deaths10:0.15, kills10:0.15 },
-  2:{ gpm:0.20, xpm:0.18, dmg10:0.24, kp:0.20, deaths10:0.18 },
-  3:{ kp:0.28, assists10:0.22, dmg10:0.20, networth:0.14, deaths10:0.16 },
-  4:{ assists10:0.28, wards10:0.24, kp:0.18, heal10:0.14, deaths10:0.16 },
-  5:{ assists10:0.28, wards10:0.30, heal10:0.14, kp:0.14, deaths10:0.14 },
-};
 
 /* ============================= STATE ============================= */
 let PLAYER_NAMES = {};     // account_id -> display name
 let PLAYER_AVATARS = {};   // account_id -> avatar url
+let PLAYER_RANK = {};      // account_id -> {rank_tier, leaderboard_rank} — real OpenDota/Valve medal
 let MATCHES = {};          // match_id -> trimmed match object
 let INSTANCES = [];        // per-friend-per-match computed rows
+let HERO_META = {};        // hero_id -> {roles, localized_name}
+let HERO_BENCHMARKS = {};  // hero_id -> {gold_per_min:[{percentile,value}], xp_per_min:[...], ...}
+
+async function loadHeroMeta(){
+  try{
+    const heroes = await fetchJSON(`${API}/heroes`);
+    if(Array.isArray(heroes)){
+      heroes.forEach(h=>{ HERO_META[h.id] = { roles: h.roles||[], localized_name: h.localized_name }; });
+    }
+  }catch(e){ console.warn('Hero meta fetch failed, falling back to net worth only', e); }
+}
+
+async function loadHeroBenchmarks(heroIds){
+  // check the shared Redis cache in one cheap call, then fast-lane confirmed
+  // hits (real concurrency, no pacing needed — they can't hit OpenDota) and
+  // slow-lane anything genuinely new (paced, protects OpenDota's rate limit).
+  // No browser storage involved anywhere in this — Redis is the only cache.
+  let fastLane = heroIds, slowLane = [];
+  try{
+    const statusRes = await fetch(`${API}/cache-status`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ prefix:'hero-benchmark', ids: heroIds }),
+    });
+    if(statusRes.ok){
+      const status = await statusRes.json();
+      fastLane = status.cached || [];
+      slowLane = status.uncached || [];
+    }
+  }catch(e){ /* if this check fails, fall back to the paced path for everything */ fastLane = []; slowLane = heroIds; }
+
+  await pool(fastLane, async (heroId)=>{
+    try{
+      const bench = await fetchJSONFast(`${API}/hero-benchmark?hero_id=${heroId}`);
+      if(bench) HERO_BENCHMARKS[heroId] = bench;
+    }catch(e){ /* skip this hero, its instances just won't get a percentile */ }
+  }, 8);
+
+  await pool(slowLane, async (heroId)=>{
+    try{
+      const bench = await fetchJSON(`${API}/hero-benchmark?hero_id=${heroId}`);
+      if(bench) HERO_BENCHMARKS[heroId] = bench;
+    }catch(e){ /* skip this hero, its instances just won't get a percentile */ }
+  }, 4);
+}
+
+// The "proper" combined ranking: real Normal/Ranked medal (ground truth from
+// Valve, when public) blended with our own Turbo-based estimate. Weighted
+// toward the real medal when we have one, since it's actual calibrated data
+// rather than an estimate; falls back to pure Turbo estimate otherwise.
+function computeRankComparison(byPlayer, overallTurboMedals){
+  const turboByAccount = {};
+  overallTurboMedals.forEach(r=>{ turboByAccount[r.account_id] = r; });
+  const rows = [];
+  Object.values(byPlayer).forEach(p=>{
+    const rank = PLAYER_RANK[p.account_id] || {};
+    const turboRow = turboByAccount[p.account_id];
+    const hasReal = Boolean(rank.rank_tier);
+    const hasTurbo = Boolean(turboRow && !turboRow.insufficientData);
+    if(!hasReal && !hasTurbo){ rows.push({ account_id:p.account_id, insufficientData:true }); return; }
+    rows.push({
+      account_id: p.account_id,
+      realLabel: hasReal ? rankTierToLabel(rank.rank_tier) : null,
+      turboLabel: hasTurbo ? turboRow.label : null,
+      turboPercentile: hasTurbo ? turboRow.percentile : -1,
+    });
+  });
+  // sorted by our own Turbo estimate — the thing we actually compute from
+  // live tracked data — not the (possibly stale, Ranked-only) real medal
+  return rows.sort((a,b)=>{
+    if(a.insufficientData) return 1;
+    if(b.insufficientData) return -1;
+    return b.turboPercentile - a.turboPercentile;
+  });
+}
+
+function computeEstimatedMedals(byPlayer, positionFilter){
+  const rows = [];
+  Object.values(byPlayer).forEach(p=>{
+    if(!p.games) return;
+    const relevantInstances = positionFilter ? p.instances.filter(r=>positionFilter.includes(r.position)) : p.instances;
+    const pcts = relevantInstances.map(r=>instanceSkillPercentile(HERO_BENCHMARKS, r)).filter(v=>v!=null);
+    const minSample = positionFilter ? 3 : Math.min(3, p.games);
+    if(pcts.length < minSample) { rows.push({account_id:p.account_id, insufficientData:true, sample:pcts.length}); return; }
+    const avgPct = mean(pcts);
+    const {label} = percentileToMedal(avgPct);
+    rows.push({ account_id:p.account_id, percentile:avgPct, label, sample:pcts.length });
+  });
+  return rows.sort((a,b)=> (b.percentile||-1) - (a.percentile||-1));
+}
 
 /* ============================= UTIL ============================= */
 const $ = (sel,root=document)=>root.querySelector(sel);
@@ -325,6 +474,25 @@ async function fetchJSON(url, tries=5){
   }
   throw lastErr;
 }
+
+// Bypasses the shared THROTTLE queue entirely — only use this for requests
+// we already know will be a fast Redis-cache hit on our own /api routes, not
+// anything that might actually call out to OpenDota.
+async function fetchJSONFast(url, tries=3){
+  let lastErr;
+  for(let i=0;i<tries;i++){
+    try{
+      const res = await fetch(url);
+      if(!res.ok) throw new Error(res.status+' '+res.statusText+' — '+url);
+      return await res.json();
+    }catch(e){
+      lastErr = e;
+      if(i===tries-1) throw lastErr;
+      await sleep(200*(i+1));
+    }
+  }
+  throw lastErr;
+}
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 
 /* ---- global request throttle: caps concurrency + spacing across the WHOLE app,
@@ -355,7 +523,11 @@ function triggerCooldown(ms){
 }
 
 /* ---- storage wrapper: uses Claude's artifact storage when available (preview),
-   falls back to localStorage for standalone / hosted use (the normal case) ---- */
+   falls back to localStorage for standalone / hosted use (the normal case).
+   Only used for custom display-name overrides (a handful of short strings) —
+   match details, hero benchmarks, and profiles all live purely in the shared
+   Redis cache now, never in per-device browser storage, so nothing here can
+   ever hit a per-device storage limit. ---- */
 const HAS_CLAUDE_STORAGE = (typeof window!=='undefined') && window.storage && typeof window.storage.get==='function';
 async function storageGet(key){
   if(HAS_CLAUDE_STORAGE){
@@ -395,15 +567,35 @@ async function pool(items, worker, concurrency=5, onProgress, errorSink){
 /* ============================= DATA LOADING ============================= */
 async function loadProfiles(){
   setLoad('Fetching player profiles…');
-  await pool(FRIEND_IDS, async (id)=>{
-    try{
-      const p = await fetchJSON(`${API}/players/${id}`);
-      const name = p?.profile?.personaname || `Player ${id}`;
-      PLAYER_NAMES[id] = PLAYER_NAMES[id] || name;
-      PLAYER_AVATARS[id] = p?.profile?.avatarfull || '';
-    }catch(e){
-      PLAYER_NAMES[id] = PLAYER_NAMES[id] || `Player ${id}`;
+  let fastLane = FRIEND_IDS, slowLane = [];
+  try{
+    const statusRes = await fetch(`${API}/cache-status`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ prefix:'player-profile', ids: FRIEND_IDS }),
+    });
+    if(statusRes.ok){
+      const status = await statusRes.json();
+      fastLane = status.cached || [];
+      slowLane = status.uncached || [];
     }
+  }catch(e){ fastLane = []; slowLane = FRIEND_IDS; }
+
+  async function applyProfile(id, p){
+    const name = p?.profile?.personaname || `Player ${id}`;
+    PLAYER_NAMES[id] = PLAYER_NAMES[id] || name;
+    PLAYER_AVATARS[id] = p?.profile?.avatarfull || '';
+    PLAYER_RANK[id] = { rank_tier: p?.rank_tier ?? null, leaderboard_rank: p?.leaderboard_rank ?? null };
+  }
+
+  await pool(fastLane, async (id)=>{
+    try{ await applyProfile(id, await fetchJSONFast(`${API}/player-profile?id=${id}`)); }
+    catch(e){ PLAYER_NAMES[id] = PLAYER_NAMES[id] || `Player ${id}`; }
+  }, 8);
+
+  await pool(slowLane, async (id)=>{
+    try{ await applyProfile(id, await fetchJSON(`${API}/player-profile?id=${id}`)); }
+    catch(e){ PLAYER_NAMES[id] = PLAYER_NAMES[id] || `Player ${id}`; }
   }, 4);
 }
 
@@ -425,7 +617,7 @@ async function loadMatchLists(){
   const matchIdSet = new Map(); // match_id -> Set of account_ids present
   const errors = [];
   await pool(FRIEND_IDS, async (id)=>{
-    const list = await fetchJSON(`${API}/players/${id}/matches?date=${DAYS_BACK}&significant=0`);
+    const list = await fetchJSON(`${API}/player-matches?id=${id}&days=${DAYS_BACK}`);
     if(!Array.isArray(list)) throw new Error('Unexpected response shape for player '+id);
     for(const m of list){
       if(m.game_mode !== GAME_MODE_TURBO) continue;
@@ -440,7 +632,13 @@ async function loadMatchLists(){
     // every single player's request failed — this is almost always the Claude.ai artifact
     // preview sandbox blocking outbound fetch(), not a real OpenDota problem.
     const sample = errors.slice(0,3).map(e=>`Player ${e.item}: ${e.error}`).join('\n');
-    throw new Error('Could not reach OpenDota for any of the 8 players.\n\nIf you\'re viewing this inside Claude\'s chat preview, that\'s expected — Claude sandboxes artifacts and blocks outbound network requests to third-party APIs for security. This page needs to run in a normal browser tab instead:\n\n1. Download this HTML file\n2. Open it directly by double-clicking it (or drag it into your browser), or host it as a static file (e.g. Vercel)\n\nOnce it\'s running outside Claude\'s preview, the OpenDota calls will work normally.\n\nSample errors:\n'+sample);
+    throw new Error(`Could not reach the API for any of the ${FRIEND_IDS.length} players.\n\nIf you're viewing this inside Claude's chat preview, that's expected — Claude sandboxes artifacts and blocks outbound network requests. This page needs to be deployed (e.g. \`vercel deploy\`) and opened from its real URL, since it relies on the /api serverless functions.\n\nIf you're already on the deployed URL, this usually means FIREBASE_PROJECT_ID / FIREBASE_API_KEY aren't set in Vercel yet, or Firestore rules are blocking reads — check the Vercel function logs for the real error.\n\nSample errors:\n`+sample);
+  }
+  // only track games where more than one friend played — a match with just
+  // one of you and nine strangers isn't a "GITS game," and dropping these
+  // now also means we never bother fetching/caching details for them at all
+  for(const [mid, accountSet] of matchIdSet){
+    if(accountSet.size < 2) matchIdSet.delete(mid);
   }
   matchIdSet._errors = errors;
   return matchIdSet;
@@ -449,54 +647,55 @@ async function loadMatchLists(){
 async function loadMatchDetails(matchIds){
   setLoad('Loading match details…', `0 / ${matchIds.length} games processed`);
   let processed = 0;
-  const toFetch = [];
-  // check cache first
-  for(const mid of matchIds){
-    let cached = null;
-    try{
-      const val = await storageGet('match:'+mid);
-      if(val) cached = JSON.parse(val);
-    }catch(e){ /* not cached */ }
-    if(cached){ MATCHES[mid] = cached; processed++; }
-    else toFetch.push(mid);
-  }
-  setLoad('Loading match details…', `${processed} / ${matchIds.length} from cache, fetching ${toFetch.length} new (paced to stay under OpenDota's rate limit — this can take a few minutes on first run)`);
-
-  await pool(toFetch, async (mid)=>{
-    const full = await fetchJSON(`${API}/matches/${mid}`);
-    if(!full || !full.players) return;
-    const trimmed = {
-      match_id: full.match_id,
-      radiant_win: full.radiant_win,
-      duration: full.duration,
-      start_time: full.start_time,
-      game_mode: full.game_mode,
-      players: full.players.map(p=>({
-        account_id: p.account_id ?? null,
-        player_slot: p.player_slot,
-        hero_id: p.hero_id,
-        kills: p.kills||0,
-        deaths: p.deaths||0,
-        assists: p.assists||0,
-        last_hits: p.last_hits||0,
-        denies: p.denies||0,
-        gold_per_min: p.gold_per_min||0,
-        xp_per_min: p.xp_per_min||0,
-        hero_damage: p.hero_damage||0,
-        hero_healing: p.hero_healing||0,
-        tower_damage: p.tower_damage||0,
-        net_worth: p.net_worth ?? p.total_gold ?? 0,
-        obs_placed: p.obs_placed||0,
-        sen_placed: p.sen_placed||0,
-        buyback_count: Array.isArray(p.buyback_log) ? p.buyback_log.length : 0,
-        party_id: p.party_id ?? null,
-      }))
-    };
-    MATCHES[mid] = trimmed;
-    try{ await storageSet('match:'+mid, JSON.stringify(trimmed)); }catch(e){}
+  const processedIds = new Set(); // guards against ever double-counting the same match
+  function markProcessed(mid){
+    if(processedIds.has(mid)) return false;
+    processedIds.add(mid);
     processed++;
-    if(processed % 3 === 0) setLoad('Loading match details…', `${processed} / ${matchIds.length} games processed`);
+    return true;
+  }
+  function progressText(){
+    return `${Math.min(processed, matchIds.length)} / ${matchIds.length} games processed`;
+  }
+
+  // ask the server in one cheap call which of these are already sitting in
+  // the shared Redis cache — those get fetched fast and in parallel (just
+  // Redis reads), instead of being paced as if they might hit OpenDota.
+  // No browser storage involved at all: Redis is the only cache, shared by
+  // every device, so nothing here can ever hit a per-device storage limit.
+  let fastLane = [], slowLane = matchIds;
+  setLoad('Loading match details…', `Checking shared cache for ${matchIds.length} games…`);
+  try{
+    const statusRes = await fetch(`${API}/match-status`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ids: matchIds}),
+    });
+    if(statusRes.ok){
+      const status = await statusRes.json();
+      fastLane = status.cached || [];
+      slowLane = status.uncached || matchIds;
+    }
+  }catch(e){ /* if this check fails, everything just falls back to the paced path below */ }
+
+  setLoad('Loading match details…', `${fastLane.length} shared-cache hits · ${slowLane.length} new (paced for OpenDota)`);
+
+  // fast lane: known Redis hits, fetch with real concurrency, no artificial pacing
+  await pool(fastLane, async (mid)=>{
+    const trimmed = await fetchJSONFast(`${API}/match?id=${mid}`);
+    if(!trimmed || !Array.isArray(trimmed.players)) return;
+    MATCHES[mid] = trimmed;
+    if(markProcessed(mid) && processed % 10 === 0) setLoad('Loading match details…', progressText());
+  }, 8);
+
+  // slow lane: genuinely new matches, still paced to protect OpenDota's rate limit
+  await pool(slowLane, async (mid)=>{
+    const trimmed = await fetchJSON(`${API}/match?id=${mid}`);
+    if(!trimmed || !Array.isArray(trimmed.players)) return;
+    MATCHES[mid] = trimmed;
+    if(markProcessed(mid) && processed % 3 === 0) setLoad('Loading match details…', progressText());
   }, 4);
+
   setLoad('Crunching the numbers…');
 }
 
@@ -516,7 +715,23 @@ function buildInstances(){
     const direKills = dire.reduce((s,p)=>s+p.kills,0);
 
     [ {team:radiant, isRadiant:true, teamKills:radiantKills}, {team:dire, isRadiant:false, teamKills:direKills} ].forEach(grp=>{
-      const sorted = [...grp.team].sort((a,b)=>b.net_worth - a.net_worth);
+      // Rank by net worth AT THE 10-MINUTE MARK when the match is parsed
+      // (via gold_t) rather than end-of-game net worth — this is who was
+      // actually being funneled farm early on, before a support's late-game
+      // kill streak or a core's bad game can distort the picture. Falls back
+      // to end-of-game net worth for unparsed matches (no gold_t available).
+      // All 5 players on a team use the same basis — never mix early/late
+      // within one ranking, that would be an unfair comparison.
+      const allHaveEarlyGold = grp.team.every(p=>Array.isArray(p.gold_t) && p.gold_t.length > 10);
+      const netWorthBasis = p => allHaveEarlyGold ? p.gold_t[10] : p.net_worth;
+
+      const byNetWorth = [...grp.team].sort((a,b)=>netWorthBasis(b)-netWorthBasis(a));
+      const withHint = byNetWorth.map((p,i)=>({
+        p,
+        netWorthRank: i+1,
+        blended: (i+1)*0.55 + heroPositionHint(HERO_META, p.hero_id)*0.30 + laneRoleHint(p.lane_role)*0.15,
+      }));
+      const sorted = withHint.sort((a,b)=>a.blended-b.blended).map(x=>x.p);
       sorted.forEach((p,i)=>{
         if(!isFriend(p.account_id)) return;
         const position = i+1; // 1-5
@@ -545,14 +760,13 @@ function buildInstances(){
           deaths10: p.deaths/per10,
           assists10: p.assists/per10,
           kills10: p.kills/per10,
+          phases: computePhaseStats(m.duration, p.gold_t, p.xp_t, p.lh_t),
+          is_roaming: p.is_roaming === true,
         });
       });
     });
   }
 }
-
-function mean(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
-function stdev(arr,m){ if(arr.length<2) return 0; const v = mean(arr.map(x=>(x-m)*(x-m))); return Math.sqrt(v); }
 
 function computeImpactScores(){
   // build per-position stat pools
@@ -588,13 +802,14 @@ function computeImpactScores(){
   });
 }
 
-function playerSummaries(){
+function playerSummaries(filterFn){
   const byPlayer = {};
   FRIEND_IDS.forEach(id=> byPlayer[id] = {
     account_id:id, games:0, wins:0, instances:[],
     posCounts:{1:0,2:0,3:0,4:0,5:0},
   });
   INSTANCES.forEach(r=>{
+    if(filterFn && !filterFn(r)) return;
     const b = byPlayer[r.account_id];
     if(!b) return;
     b.games++;
@@ -717,27 +932,168 @@ function computeAwards(byPlayer){
     const carries = INSTANCES.filter(r=>r.position===1);
     if(carries.length){
       const worst = [...carries].sort((a,b)=>a.last_hits-b.last_hits)[0];
-      awards.push({icon:'🅿️', title:'Green Parking', desc:'Lowest last hit count while playing the Carry position.', who:worst.account_id, stat:`${worst.last_hits} LH as Position 1`});
+      awards.push({icon:'🅿️', title:'Green Parking', desc:'Lowest last hit count while playing the Carry position.', who:worst.account_id, stat:`${worst.last_hits} LH as Position 1`, match_id:worst.match_id});
     }
   }
   // Nightmare Fuel - biggest single game deaths spike
   {
     const worst = [...INSTANCES].sort((a,b)=>b.deaths-a.deaths)[0];
-    if(worst) awards.push({icon:'😱', title:'Nightmare Fuel', desc:'The single worst death count in one game.', who:worst.account_id, stat:`${worst.deaths} deaths in one Turbo game`});
+    if(worst) awards.push({icon:'😱', title:'Nightmare Fuel', desc:'The single worst death count in one game.', who:worst.account_id, stat:`${worst.deaths} deaths in one Turbo game`, match_id:worst.match_id});
   }
   // Support Carry - highest impact score achieved from a support position
   {
     const supGames = INSTANCES.filter(r=>r.position===4||r.position===5);
     if(supGames.length){
       const best = [...supGames].sort((a,b)=>b.impactScore-a.impactScore)[0];
-      awards.push({icon:'👑', title:'Support Carried The Game', desc:'Highest single-game impact score from a support slot.', who:best.account_id, stat:`${fmt(best.impactScore,0)} impact as ${POSITION_META[best.position].label}`});
+      awards.push({icon:'👑', title:'Support Carried The Game', desc:'Highest single-game impact score from a support slot.', who:best.account_id, stat:`${fmt(best.impactScore,0)} impact as ${POSITION_META[best.position].label}`, match_id:best.match_id});
     }
   }
   return awards;
 }
 
+function computeCowardiceIndex(byPlayer){
+  // biggest gap between win rate on most-played hero vs overall win rate
+  const rows = [];
+  Object.values(byPlayer).forEach(p=>{
+    if(p.games < MIN_GAMES_FOR_RANKING) return;
+    const byHero = {};
+    p.instances.forEach(r=>{ (byHero[r.hero_id]=byHero[r.hero_id]||[]).push(r.win); });
+    let topHero=null, topCount=-1;
+    for(const hid in byHero){ if(byHero[hid].length>topCount){ topCount=byHero[hid].length; topHero=hid; } }
+    if(topHero===null || topCount<3) return; // need a real sample on the "comfort" hero
+    const heroWR = mean(byHero[topHero].map(w=>w?1:0));
+    const gap = heroWR - p.winRate;
+    rows.push({ account_id:p.account_id, hero_id:Number(topHero), heroGames:topCount, heroWR, overallWR:p.winRate, gap });
+  });
+  return rows.sort((a,b)=>b.gap-a.gap);
+}
+
+function computeDoghouse(byPlayer){
+  const rows = [];
+  Object.values(byPlayer).forEach(p=>{
+    if(!p.games) return;
+    const sorted = [...p.instances].sort((a,b)=>b.start_time-a.start_time);
+    let streak=0, type=null;
+    for(const r of sorted){
+      const res = r.win ? 'W' : 'L';
+      if(type===null){ type=res; streak=1; }
+      else if(res===type){ streak++; }
+      else break;
+    }
+    rows.push({ account_id:p.account_id, streak, type, games:p.games });
+  });
+  // worst active losing streaks first, then best winning streaks
+  return rows.sort((a,b)=>{
+    const av = a.type==='L' ? -a.streak : a.streak;
+    const bv = b.type==='L' ? -b.streak : b.streak;
+    return av-bv;
+  });
+}
+
+function computeCursedHeroes(){
+  const byHero = {};
+  INSTANCES.forEach(r=>{
+    (byHero[r.hero_id]=byHero[r.hero_id]||[]).push(r.win);
+  });
+  const rows = Object.entries(byHero)
+    .map(([hid,wins])=>({ hero_id:Number(hid), games:wins.length, winRate: mean(wins.map(w=>w?1:0)) }))
+    .filter(r=>r.games>=3);
+  return {
+    cursed: [...rows].sort((a,b)=>a.winRate-b.winRate).slice(0,5),
+    blessed: [...rows].sort((a,b)=>b.winRate-a.winRate).slice(0,5),
+  };
+}
+
+function computePeakVsNow(byPlayer){
+  const rows = [];
+  Object.values(byPlayer).forEach(p=>{
+    if(p.games < MIN_GAMES_FOR_RANKING*2) return; // need enough games to split meaningfully
+    const sorted = [...p.instances].sort((a,b)=>a.start_time-b.start_time);
+    const mid = Math.floor(sorted.length/2);
+    const early = sorted.slice(0,mid), recent = sorted.slice(mid);
+    if(early.length<2 || recent.length<2) return;
+    const earlyAvg = mean(early.map(r=>r.impactScore));
+    const recentAvg = mean(recent.map(r=>r.impactScore));
+    rows.push({ account_id:p.account_id, earlyAvg, recentAvg, delta: recentAvg-earlyAvg });
+  });
+  return rows.sort((a,b)=>b.delta-a.delta);
+}
+
+function computeDiffs(){
+  // per match: lowest impact score on the winning team ("got carried"),
+  // highest impact score on the losing team ("hard stuck with these guys")
+  const byMatch = {};
+  INSTANCES.forEach(r=>{ (byMatch[r.match_id]=byMatch[r.match_id]||[]).push(r); });
+  const diffs = [];
+  for(const mid in byMatch){
+    const rows = byMatch[mid];
+    if(rows.length<2) continue;
+    const winners = rows.filter(r=>r.win);
+    const losers = rows.filter(r=>!r.win);
+    let carried=null, hardStuck=null;
+    if(winners.length>1) carried = [...winners].sort((a,b)=>a.impactScore-b.impactScore)[0];
+    if(losers.length>1) hardStuck = [...losers].sort((a,b)=>b.impactScore-a.impactScore)[0];
+    diffs.push({ match_id:mid, start_time:rows[0].start_time, carried, hardStuck });
+  }
+  return diffs.sort((a,b)=>b.start_time-a.start_time).slice(0,60);
+}
+
+function computeTiltMeter(){
+  const late = [], normal = [];
+  INSTANCES.forEach(r=>{
+    const hour = new Date(r.start_time*1000).getHours();
+    const bucket = (hour>=23 || hour<5) ? late : normal;
+    bucket.push(r);
+  });
+  const stat = arr => ({
+    games: arr.length,
+    winRate: mean(arr.map(r=>r.win?1:0)),
+    avgDeaths: mean(arr.map(r=>r.deaths)),
+    avgImpact: mean(arr.map(r=>r.impactScore)),
+  });
+  return { late: stat(late), normal: stat(normal) };
+}
+
+function computePhaseProfile(byPlayer){
+  const MIN_PHASE_SAMPLE = 3;
+  const rows = [];
+  Object.values(byPlayer).forEach(p=>{
+    const withPhases = p.instances.filter(r=>r.phases);
+    if(withPhases.length < MIN_PHASE_SAMPLE){
+      rows.push({ account_id:p.account_id, insufficientData:true, sample:withPhases.length });
+      return;
+    }
+    // GPM-weighted blend (GPM + XPM) per phase, normalized against this
+    // player's own overall average so it compares shape, not raw skill/role.
+    const phaseBlend = ph => ph ? (ph.gpm + ph.xpm)/2 : null;
+    const overall = mean(withPhases.map(r=>(r.gpm+r.xpm)/2));
+    const laning = mean(withPhases.map(r=>phaseBlend(r.phases.laning)));
+    const mid = mean(withPhases.map(r=>phaseBlend(r.phases.mid)));
+    const late = mean(withPhases.map(r=>phaseBlend(r.phases.late)));
+    const laningIndex = overall>0 ? laning/overall : null;
+    const midIndex = overall>0 ? mid/overall : null;
+    const lateIndex = overall>0 ? late/overall : null;
+
+    let label = 'Consistent';
+    if(laningIndex!=null && lateIndex!=null){
+      const swing = laningIndex - lateIndex;
+      if(swing > 0.12) label = 'Fast Starter';
+      else if(swing < -0.12) label = 'Late Bloomer';
+      else if(midIndex!=null && midIndex > Math.max(laningIndex,lateIndex)+0.08) label = 'Midgame Menace';
+    }
+
+    rows.push({ account_id:p.account_id, sample:withPhases.length, laningIndex, midIndex, lateIndex, label });
+  });
+  return rows.sort((a,b)=>{
+    if(a.insufficientData) return 1;
+    if(b.insufficientData) return -1;
+    return (b.lateIndex||0)-(a.lateIndex||0);
+  });
+}
+
 /* ============================= RENDERING ============================= */
 function nameOf(id){ return PLAYER_NAMES[id] || `Player ${id}`; }
+function heroName(heroId){ return HERO_META[heroId]?.localized_name || `Hero ${heroId}`; }
 function avatarImg(id){
   const url = PLAYER_AVATARS[id];
   return url ? `<img class="avatar" src="${url}" alt="">` : `<div class="avatar"></div>`;
@@ -751,26 +1107,35 @@ function roleBadge(pos){
 function renderHeroMeta(byPlayer){
   const totalGames = INSTANCES.length ? Object.keys(MATCHES).length : 0;
   const dateRange = INSTANCES.length ? Math.round((Date.now()/1000 - Math.min(...Object.values(MATCHES).map(m=>m.start_time)))/86400) : DAYS_BACK;
+  const matchList = Object.values(MATCHES);
+  const parsedCount = matchList.filter(m=>m.parsed===true).length;
+  const unknownParsed = matchList.filter(m=>m.parsed===undefined).length;
   $('#heroMeta').innerHTML = `
     <div class="hero-stat"><div class="num">${totalGames}</div><div class="lbl">Turbo Games Tracked</div></div>
+    <div class="hero-stat"><div class="num">${parsedCount}/${totalGames}</div><div class="lbl">Parsed by OpenDota${unknownParsed?` <span style="color:var(--faint);">(${unknownParsed} unknown — cached before parse-tracking)</span>`:''}</div></div>
     <div class="hero-stat"><div class="num">${FRIEND_IDS.length}</div><div class="lbl">Players</div></div>
     <div class="hero-stat"><div class="num">${dateRange}d</div><div class="lbl">Window Covered</div></div>
   `;
 }
 
-function renderLeaderboard(byPlayer){
+function leaderboardCards(byPlayer, {tierNames, emptyReason}={}){
   const arr = Object.values(byPlayer).filter(p=>p.games>0).sort((a,b)=>b.avgImpact-a.avgImpact);
-  const tierNames = ['Main Character','Actually Good','Solid Mid','Fine, I Guess','Mid Mid','Feeding With Style','Bought The Game','Certified Griefer'];
-  const cards = arr.map((p,i)=>{
-    const tier = tierNames[i] || `Rank ${i+1}`;
+  return arr.map((p,i)=>{
     const lowSample = p.games < MIN_GAMES_FOR_RANKING;
-    const posMix = Object.entries(p.posCounts).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1])
-      .map(([pos,ct])=>`<span class="role-badge ${POSITION_META[pos].cls}"><span class="chip" style="background:currentColor"></span>${POSITION_META[pos].short} ×${ct}</span>`).join('');
+    if(lowSample && emptyReason){
+      return `<div class="card pcard" style="padding:16px 18px;">
+        <div class="player-cell" style="margin-bottom:6px;">${avatarImg(p.account_id)}${nameOf(p.account_id)}</div>
+        <div class="empty-note" style="padding:0;">${emptyReason} (${p.games} so far)</div>
+      </div>`;
+    }
+    const tier = tierNames ? (tierNames[i] || `Rank ${i+1}`) : null;
+    const posMix = Object.entries(p.posCounts).filter(([k,v])=>v>0)
+      .map(([pos,ct])=>`<button type="button" class="role-badge role-badge-btn ${POSITION_META[pos].cls}" data-account="${p.account_id}" data-pos="${pos}"><span class="chip" style="background:currentColor"></span>${POSITION_META[pos].short} ×${ct}</button>`).join('');
     return `<div class="card pcard">
       <div class="pcard-top">
         <div>
-          <div class="tag-tier">${i+1}. ${tier}${lowSample?' <span style="color:var(--faint);font-weight:400;">(small sample)</span>':''}</div>
-          <div class="pcard-name">${nameOf(p.account_id)}</div>
+          <div class="tag-tier">${i+1}.${tier?' '+tier:''}${lowSample?' <span style="color:var(--faint);font-weight:400;">(small sample)</span>':''}</div>
+          <div class="pcard-name">${nameOf(p.account_id)} <span class="pcard-record ${p.winRate>=0.5?'win':'loss'}">${p.wins}-${p.games-p.wins} · ${fmtPct(p.winRate)}</span></div>
         </div>
         <div style="text-align:right;">
           <div class="pcard-score">${fmt(p.avgImpact,0)}<span class="of100">/100</span></div>
@@ -785,10 +1150,23 @@ function renderLeaderboard(byPlayer){
       <div class="pcard-role-mix">${posMix}</div>
     </div>`;
   }).join('');
+}
+
+function renderLeaderboard(byPlayer, corePlayers, supportPlayers){
+  const tierNames = ['Main Character','Actually Good','Solid Mid','Fine, I Guess','Mid Mid','Feeding With Style','Bought The Game','Certified Griefer','Reported By Everyone','Uninstall Candidate'];
+
   $('#panel-leaderboard').innerHTML = `
     <div class="section-title">Role-Weighted Impact Score</div>
     <div class="section-desc">Every performance is scored against what your <em>specific role</em> in that game required — not raw stats. A 10/0/2 support beats a lazy 10/0/2 carry here. See Methodology for the exact formula.</div>
-    <div class="grid grid-2">${cards || '<div class="empty-note">No Turbo games found in this window.</div>'}</div>
+
+    <div class="stack-size-title">Core Leaderboard <span style="font-weight:400;color:var(--faint);font-size:12px;">(Positions 1-3, excluding any game you roamed)</span></div>
+    <div class="grid grid-2" style="margin-bottom:30px;">${leaderboardCards(corePlayers, {emptyReason:'Not enough non-roaming Position 1-3 games yet'}) || '<div class="empty-note">No Core games tracked yet.</div>'}</div>
+
+    <div class="stack-size-title">Support Leaderboard <span style="font-weight:400;color:var(--faint);font-size:12px;">(Positions 4-5, plus any game flagged as roaming — regardless of computed position)</span></div>
+    <div class="grid grid-2" style="margin-bottom:30px;">${leaderboardCards(supportPlayers, {emptyReason:'Not enough Support/roaming games yet'}) || '<div class="empty-note">No Support games tracked yet.</div>'}</div>
+
+    <div class="stack-size-title">Overall <span style="font-weight:400;color:var(--faint);font-size:12px;">(blended across every role played)</span></div>
+    <div class="grid grid-2">${leaderboardCards(byPlayer, {tierNames}) || '<div class="empty-note">No Turbo games found in this window.</div>'}</div>
   `;
 }
 
@@ -840,22 +1218,25 @@ function renderStacks(stacks){
 function renderRecords(records){
   const cards = records.map(r=>{
     if(!r.instance) return '';
-    return `<div class="card record-card">
+    return `<a class="card record-card record-card-link" href="https://www.opendota.com/matches/${r.instance.match_id}" target="_blank" rel="noopener">
       <div class="record-label">${r.label}</div>
       <div class="record-value">${r.value}${r.unit?' '+r.unit:''}</div>
       <div class="record-who">${nameOf(r.instance.account_id)} · ${roleBadge(r.instance.position)}</div>
-    </div>`;
+    </a>`;
   }).join('');
   $('#panel-records').innerHTML = `
     <div class="section-title">Records Board</div>
-    <div class="section-desc">Peak single-game performances across every tracked Turbo match.</div>
+    <div class="section-desc">Peak single-game performances across every tracked Turbo match. Click any record to open that game on OpenDota.</div>
     <div class="grid grid-4">${cards}</div>
   `;
 }
 
 function renderAwards(awards){
-  const cards = awards.map(a=>`
-    <div class="card award-card">
+  const cards = awards.map(a=>{
+    const tag = a.match_id ? 'a' : 'div';
+    const linkAttrs = a.match_id ? `href="https://www.opendota.com/matches/${a.match_id}" target="_blank" rel="noopener" class="card award-card award-card-link"` : 'class="card award-card"';
+    return `
+    <${tag} ${linkAttrs}>
       <div class="award-icon">${a.icon}</div>
       <div>
         <div class="award-title">${a.title}</div>
@@ -863,15 +1244,18 @@ function renderAwards(awards){
         <div class="award-who">${nameOf(a.who)}</div>
         <div class="award-stat">${a.stat}</div>
       </div>
-    </div>`).join('');
+    </${tag}>`;
+  }).join('');
   $('#panel-awards').innerHTML = `
     <div class="section-title">Superlatives</div>
-    <div class="section-desc">The hall of fame — and hall of shame.</div>
+    <div class="section-desc">The hall of fame — and hall of shame. Cards linking to a game are based on one specific match; the rest are averages across your tracked history.</div>
     <div class="grid grid-3">${cards || '<div class="empty-note">Not enough data yet.</div>'}</div>
   `;
 }
 
-function renderMatches(){
+function renderMatches(diffs){
+  const diffByMatch = {};
+  (diffs||[]).forEach(d=>{ diffByMatch[d.match_id] = d; });
   const sorted = [...Object.values(MATCHES)].sort((a,b)=>b.start_time-a.start_time).slice(0,40);
   const rows = sorted.map(m=>{
     const friendsIn = m.players.filter(p=>isFriend(p.account_id));
@@ -881,19 +1265,330 @@ function renderMatches(){
       return `<span class="${won===true?'win':won===false?'loss':''}" style="margin-right:8px;">${nameOf(p.account_id)}${inst?` (${roleBadge(inst.position)})`:''}</span>`;
     }).join(' ');
     const date = new Date(m.start_time*1000).toLocaleDateString();
+    const d = diffByMatch[m.match_id];
+    let diffHtml = '<span style="color:var(--faint);">—</span>';
+    if(d && (d.carried || d.hardStuck)){
+      const bits = [];
+      if(d.carried) bits.push(`<span class="mono" style="font-size:11px;color:var(--dire);">carried: ${nameOf(d.carried.account_id)}</span>`);
+      if(d.hardStuck) bits.push(`<span class="mono" style="font-size:11px;color:var(--radiant);">my back hurts: ${nameOf(d.hardStuck.account_id)}</span>`);
+      diffHtml = bits.join('<br>');
+    }
     return `<tr class="rowhover">
       <td class="mono">${date}</td>
       <td class="mono">${Math.round(m.duration/60)}m</td>
       <td>${names}</td>
+      <td>${diffHtml}</td>
+      <td><a href="https://www.opendota.com/matches/${m.match_id}" target="_blank" rel="noopener" class="mono" style="color:var(--gold); text-decoration:none; font-size:11.5px;">View →</a></td>
     </tr>`;
   }).join('');
   $('#panel-matches').innerHTML = `
     <div class="section-title">Recent Match Log</div>
-    <div class="section-desc">Last 40 tracked Turbo games, most recent first. Green name = won that game.</div>
+    <div class="section-desc">Last 40 tracked Turbo games, most recent first — only games with 2+ of you in them count, solo pubs aren't tracked. Green name = won that game. "Carried" = lowest impact score on the winning side; "my back hurts" = highest impact score on a losing side.</div>
     <div class="card"><table>
-      <thead><tr><th>Date</th><th>Length</th><th>Friends in this game</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="3" class="empty-note">No games yet</td></tr>'}</tbody>
+      <thead><tr><th>Date</th><th>Length</th><th>Friends in this game</th><th>Diff</th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="empty-note">No games yet</td></tr>'}</tbody>
     </table></div>
+  `;
+}
+
+function renderShade(byPlayer){
+  const cowardice = computeCowardiceIndex(byPlayer);
+  const doghouse = computeDoghouse(byPlayer);
+  const cursed = computeCursedHeroes();
+  const peakNow = computePeakVsNow(byPlayer);
+  const tilt = computeTiltMeter();
+
+  const cowardiceRows = cowardice.slice(0,FRIEND_IDS.length).map(r=>`
+    <tr class="rowhover">
+      <td><div class="player-cell">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div></td>
+      <td>${heroName(r.hero_id)} <span class="mono" style="color:var(--faint);font-size:11px;">(${r.heroGames} games)</span></td>
+      <td class="mono">${fmtPct(r.heroWR)}</td>
+      <td class="mono">${fmtPct(r.overallWR)}</td>
+      <td class="num-strong ${r.gap>=0?'win':'loss'}">${r.gap>=0?'+':''}${fmtPct(r.gap)}</td>
+    </tr>`).join('');
+
+  const doghouseCards = doghouse.slice(0,FRIEND_IDS.length).map(r=>`
+    <div class="card" style="padding:14px 16px; display:flex; align-items:center; justify-content:space-between;">
+      <div class="player-cell">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div>
+      <div class="num-strong ${r.type==='W'?'win':'loss'}">${r.type||'–'}${r.streak||0}</div>
+    </div>`).join('');
+
+  const cursedRows = cursed.cursed.map(h=>`
+    <tr class="rowhover"><td>${heroName(h.hero_id)}</td><td class="mono">${h.games}</td><td class="num-strong loss">${fmtPct(h.winRate)}</td></tr>`).join('');
+  const blessedRows = cursed.blessed.map(h=>`
+    <tr class="rowhover"><td>${heroName(h.hero_id)}</td><td class="mono">${h.games}</td><td class="num-strong win">${fmtPct(h.winRate)}</td></tr>`).join('');
+
+  const peakCards = peakNow.slice(0,FRIEND_IDS.length).map(r=>`
+    <div class="card" style="padding:14px 16px;">
+      <div class="player-cell" style="margin-bottom:8px;">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div>
+      <div class="pcard-meta" style="margin-top:0;">
+        <span>early avg <b>${fmt(r.earlyAvg,0)}</b></span>
+        <span>recent avg <b>${fmt(r.recentAvg,0)}</b></span>
+        <span class="${r.delta>=0?'win':'loss'}" style="font-family:var(--mono);font-weight:600;">${r.delta>=0?'▲':'▼'} ${fmt(Math.abs(r.delta),1)}</span>
+      </div>
+    </div>`).join('');
+
+  $('#panel-shade').innerHTML = `
+    <div class="section-title">Shade Report</div>
+    <div class="section-desc">The petty stats. Use responsibly.</div>
+
+    <div class="grid grid-2" style="margin-bottom:30px;">
+      <div>
+        <div class="stack-size-title">The Doghouse — current streaks</div>
+        <div class="grid grid-3">${doghouseCards || '<div class="empty-note">Not enough data yet.</div>'}</div>
+      </div>
+      <div>
+        <div class="stack-size-title">Late-Night Tilt Meter</div>
+        <div class="card" style="padding:16px 18px;">
+          <div class="pcard-meta" style="margin-top:0; gap:22px;">
+            <span>Before 11pm — <b>${fmtPct(tilt.normal.winRate)}</b> WR, <b>${fmt(tilt.normal.avgDeaths,1)}</b> deaths avg (${tilt.normal.games} games)</span>
+          </div>
+          <div class="pcard-meta" style="margin-top:10px; gap:22px;">
+            <span>11pm–5am — <b>${fmtPct(tilt.late.winRate)}</b> WR, <b>${fmt(tilt.late.avgDeaths,1)}</b> deaths avg (${tilt.late.games} games)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack-size-title">Comfort Hero Dependency</div>
+    <div class="section-desc" style="margin-top:-4px;">Win rate on each player's most-played hero vs. their overall win rate. A big positive gap means they're only good because of that one pick.</div>
+    <div class="card" style="margin-bottom:30px;"><table>
+      <thead><tr><th>Player</th><th>Comfort Hero</th><th>Hero WR</th><th>Overall WR</th><th>Gap</th></tr></thead>
+      <tbody>${cowardiceRows || '<tr><td colspan="5" class="empty-note">Not enough data yet.</td></tr>'}</tbody>
+    </table></div>
+
+    <div class="grid grid-2" style="margin-bottom:30px;">
+      <div>
+        <div class="stack-size-title">Cursed Heroes <span style="font-weight:400;color:var(--faint);font-size:12px;">(worst group win rate, min 3 games)</span></div>
+        <div class="card"><table><tbody>${cursedRows || '<tr><td class="empty-note">Not enough data yet.</td></tr>'}</tbody></table></div>
+      </div>
+      <div>
+        <div class="stack-size-title">Blessed Heroes</div>
+        <div class="card"><table><tbody>${blessedRows || '<tr><td class="empty-note">Not enough data yet.</td></tr>'}</tbody></table></div>
+      </div>
+    </div>
+
+    <div class="stack-size-title">Peak vs. Now</div>
+    <div class="section-desc" style="margin-top:-4px;">Average Impact Score in the first half of the tracked window vs. the most recent half. ▲ means improving, ▼ means declining.</div>
+    <div class="grid grid-3">${peakCards || '<div class="empty-note">Not enough data yet — need more games per player to split meaningfully.</div>'}</div>
+  `;
+}
+
+function renderEstimatedMedal(overall, medalsByPosition, rankComparison){
+  const medalColor = {
+    Herald:'#8a6d5c', Guardian:'#7fa15a', Crusader:'#7fb3c2', Archon:'#c9a66b',
+    Legend:'#c1584a', Ancient:'#9a8fc2', Divine:'#e0c068', Immortal:'#e8e4d8',
+  };
+  function medalCards(rows, emptyReason){
+    return rows.map(r=>{
+      if(r.insufficientData){
+        return `<div class="card" style="padding:16px 18px;">
+          <div class="player-cell" style="margin-bottom:6px;">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div>
+          <div class="empty-note" style="padding:0;">${emptyReason} (${r.sample||0} so far)</div>
+        </div>`;
+      }
+      const medalName = r.label.split(' ')[0];
+      const color = medalColor[medalName] || 'var(--gold)';
+      return `<div class="card" style="padding:18px;">
+        <div class="player-cell" style="margin-bottom:10px;">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div>
+        <div style="font-family:var(--disp); font-weight:700; font-size:22px; color:${color};">${r.label}</div>
+        <div class="pcard-meta" style="margin-top:8px;">
+          <span>~<b>${fmt(r.percentile,0)}</b>th percentile</span>
+          <span><b>${r.sample}</b> games sampled</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const compareRows = (rankComparison||[]).map((r)=>{
+    if(r.insufficientData){
+      return `<tr class="rowhover"><td><div class="player-cell">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div></td><td colspan="2" class="empty-note">No real medal public and not enough Turbo data.</td></tr>`;
+    }
+    return `<tr class="rowhover">
+      <td><div class="player-cell">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div></td>
+      <td class="mono">${r.realLabel ? `<span style="color:${medalColor[r.realLabel.split(' ')[0]]||'var(--text)'}; font-weight:600;">${r.realLabel}</span>` : '<span style="color:var(--faint);">private / no ranked history</span>'}</td>
+      <td class="mono">${r.turboLabel ? `<span style="color:${medalColor[r.turboLabel.split(' ')[0]]||'var(--text)'}; font-weight:600;">${r.turboLabel}</span>` : '<span style="color:var(--faint);">not enough data</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  let positionSections = '';
+  for(let pos=1; pos<=5; pos++){
+    const meta = POSITION_META[pos];
+    const rows = medalsByPosition[pos] || [];
+    positionSections += `
+      <div class="stack-size-title">${meta.label} Medal <span style="font-weight:400;color:var(--faint);font-size:12px;">(Position ${pos} games only)</span></div>
+      <div class="grid grid-3" style="margin-bottom:26px;">${medalCards(rows, `Not enough Position ${pos} games with benchmark data yet`) || '<div class="empty-note">Not enough data yet.</div>'}</div>
+    `;
+  }
+
+  $('#panel-medal').innerHTML = `
+    <div class="section-title">Real Medal vs. Turbo Estimate</div>
+    <div class="section-desc">Side by side, not merged into one score — your <em>real</em> Normal/Ranked medal (pulled directly from OpenDota, Valve's own calibrated number, when public) next to the Turbo-based estimate below. Deliberately not blended: the real medal only reflects Ranked All Pick specifically, can be stale if someone hasn't played ranked recently, and says nothing about unranked play — folding it into a single number would let a narrow, possibly outdated input quietly distort a result that's otherwise based on live tracked data. Compare them yourself rather than trusting one merged figure.</div>
+    <div class="card" style="margin-bottom:36px;"><table>
+      <thead><tr><th>Player</th><th>Real Medal (Ranked All Pick)</th><th>Turbo Estimate</th></tr></thead>
+      <tbody>${compareRows || '<tr><td colspan="3" class="empty-note">Not enough data yet</td></tr>'}</tbody>
+    </table></div>
+
+    <div class="section-title">Estimated Medal</div>
+    <div class="section-desc">Not what's on your OpenDota profile — this is estimated purely from your GITS Turbo performance, benchmarked against OpenDota's full player base per hero (GPM, XPM, hero damage).</div>
+    <div class="card" style="padding:16px 18px; margin-bottom:24px; border-color:var(--dire);">
+      <div class="mono" style="font-size:12px; color:var(--muted); line-height:1.7;">
+        <b style="color:var(--text);">Take this with a grain of salt:</b> GPM and XPM are divided by 2 before benchmarking — Valve's own game data defines an exact 2x gold/XP multiplier in Turbo, so this equates your Turbo output to its All Pick-equivalent rather than comparing inflated raw numbers against a mostly non-Turbo benchmark population. Hero damage isn't corrected (there's no official Turbo multiplier for combat damage). Still a real limitation: none of this can see mechanics, decision-making, or draft — only raw per-minute output. Treat it as "a principled estimate," not a lab-grade MMR calculation.
+      </div>
+    </div>
+
+    ${positionSections}
+
+    <div class="stack-size-title">Overall <span style="font-weight:400;color:var(--faint);font-size:12px;">(blended across every role played — least meaningful if someone plays a real mix)</span></div>
+    <div class="grid grid-3">${medalCards(overall, 'Not enough parsed games with benchmark data yet') || '<div class="empty-note">Not enough data yet.</div>'}</div>
+  `;
+}
+
+// Top heroes a player has actually performed well/often on, for a given
+// position. Falls back to their overall pool (any position) if they don't
+// have enough games at that specific position yet.
+function getPlayerHeroPool(account_id, position, topN=5){
+  function pool(rows){
+    const byHero = {};
+    rows.forEach(r=>{ (byHero[r.hero_id]=byHero[r.hero_id]||[]).push(r.win); });
+    return Object.entries(byHero)
+      .map(([hid,wins])=>({ hero_id:Number(hid), games:wins.length, winRate:mean(wins.map(w=>w?1:0)) }))
+      .sort((a,b)=>b.games-a.games)
+      .slice(0,topN);
+  }
+  let entries = pool(INSTANCES.filter(r=>r.account_id===account_id && r.position===position));
+  if(entries.length < 2){
+    entries = pool(INSTANCES.filter(r=>r.account_id===account_id));
+  }
+  return entries.map(e=>({ name: heroName(e.hero_id), games:e.games, winRate: Math.round(e.winRate*100) }));
+}
+
+function renderDraftAssistant(byPlayer){
+  const rows = Object.values(byPlayer).filter(p=>p.games>0).map(p=>{
+    const defaultPos = Number(p.mainPos) || 1;
+    const options = [1,2,3,4,5].map(pos=>`<option value="${pos}" ${pos===defaultPos?'selected':''}>${POSITION_META[pos].label}</option>`).join('');
+    return `<div class="draft-row" data-account="${p.account_id}">
+      <input type="checkbox" class="draft-check" data-account="${p.account_id}">
+      <div class="player-cell">${avatarImg(p.account_id)}${nameOf(p.account_id)}</div>
+      <select class="draft-pos" data-account="${p.account_id}" disabled>${options}</select>
+    </div>`;
+  }).join('');
+
+  $('#panel-draft').innerHTML = `
+    <div class="section-title">Draft Assistant</div>
+    <div class="section-desc">Pick who's playing this game and their position — the AI recommends a hero per player, biased toward each player's actual comfort picks from tracked history, while keeping the draft coherent (damage balance, initiation, wave clear, win condition).</div>
+    <div class="card" style="padding:18px;">
+      <div id="draftPlayerList">${rows}</div>
+      <div style="display:flex; align-items:center; gap:12px; margin-top:16px;">
+        <button class="btn primary" id="draftGoBtn">Get AI Draft</button>
+        <span class="mono" id="draftWarning" style="color:var(--dire); font-size:11.5px; display:none;"></span>
+      </div>
+    </div>
+    <div id="draftOutput"></div>
+  `;
+
+  // enable/disable each row's position select based on its own checkbox
+  $$('.draft-check').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      const sel = document.querySelector(`.draft-pos[data-account="${cb.dataset.account}"]`);
+      if(sel) sel.disabled = !cb.checked;
+    });
+  });
+}
+
+// delegated click handler — survives the panel's HTML being rebuilt on every
+// refresh, unlike binding directly to the button (which gets replaced each
+// render, silently orphaning any listener attached to the old element)
+document.addEventListener('click', (e)=>{
+  if(e.target.closest('#draftGoBtn')) runDraftAssist();
+});
+
+async function runDraftAssist(){
+  const warning = $('#draftWarning');
+  warning.style.display = 'none';
+
+  const checked = $$('.draft-check').filter(cb=>cb.checked);
+  if(checked.length < 2 || checked.length > 5){
+    warning.textContent = 'Select between 2 and 5 players.';
+    warning.style.display = 'inline';
+    return;
+  }
+
+  const selections = checked.map(cb=>{
+    const accountId = Number(cb.dataset.account);
+    const sel = document.querySelector(`.draft-pos[data-account="${accountId}"]`);
+    return { account_id:accountId, position:Number(sel.value) };
+  });
+
+  const positions = selections.map(s=>s.position);
+  if(new Set(positions).size !== positions.length){
+    warning.textContent = 'Two players are assigned the same position — pick unique positions for the best result.';
+    warning.style.display = 'inline';
+  }
+
+  const players = selections.map(s=>({
+    account_id: s.account_id,
+    name: nameOf(s.account_id),
+    position: s.position,
+    heroPool: getPlayerHeroPool(s.account_id, s.position),
+  }));
+
+  $('#draftOutput').innerHTML = `<div class="card draft-loading">Drafting…</div>`;
+  $('#draftGoBtn').disabled = true;
+
+  try{
+    const res = await fetch(`${API}/draft-assist`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ players }),
+    });
+    const data = await res.json();
+    if(!res.ok){
+      $('#draftOutput').innerHTML = `<div class="card draft-result" style="border-color:var(--dire); color:#f0b3ab;">${data.error || 'Something went wrong.'}</div>`;
+      return;
+    }
+    $('#draftOutput').innerHTML = `<div class="card draft-result">${(data.text||'').replace(/</g,'&lt;')}</div>`;
+  }catch(e){
+    $('#draftOutput').innerHTML = `<div class="card draft-result" style="border-color:var(--dire); color:#f0b3ab;">Failed to reach the draft assistant: ${e.message||e}</div>`;
+  }finally{
+    $('#draftGoBtn').disabled = false;
+  }
+}
+
+function renderGamePhases(rows){
+  function bar(index){
+    if(index==null) return '';
+    const pct = Math.max(8, Math.min(100, index*50)); // 1.0 (average) lands at 50% width
+    const color = index>=1.08 ? 'var(--radiant)' : index<=0.92 ? 'var(--dire)' : 'var(--gold)';
+    return `<div style="background:var(--surface2); border-radius:3px; height:6px; overflow:hidden;">
+      <div style="width:${pct}%; height:100%; background:${color};"></div>
+    </div>`;
+  }
+  const cards = rows.map(r=>{
+    if(r.insufficientData){
+      return `<div class="card" style="padding:16px 18px;">
+        <div class="player-cell" style="margin-bottom:6px;">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div>
+        <div class="empty-note" style="padding:0;">Not enough parsed games yet (${r.sample||0} so far, need 3+).</div>
+      </div>`;
+    }
+    return `<div class="card" style="padding:16px 18px;">
+      <div class="pcard-top" style="margin-bottom:10px;">
+        <div class="player-cell">${avatarImg(r.account_id)}${nameOf(r.account_id)}</div>
+        <div class="tag-tier" style="font-size:11.5px;">${r.label}</div>
+      </div>
+      <div style="display:grid; grid-template-columns:60px 1fr 40px; gap:8px; align-items:center; font-family:var(--mono); font-size:11px; color:var(--muted); row-gap:8px;">
+        <span>Laning</span>${bar(r.laningIndex)}<span style="text-align:right;">${r.laningIndex!=null?fmt(r.laningIndex*100,0)+'%':'–'}</span>
+        <span>Mid</span>${bar(r.midIndex)}<span style="text-align:right;">${r.midIndex!=null?fmt(r.midIndex*100,0)+'%':'–'}</span>
+        <span>Late</span>${bar(r.lateIndex)}<span style="text-align:right;">${r.lateIndex!=null?fmt(r.lateIndex*100,0)+'%':'–'}</span>
+      </div>
+      <div class="mono" style="font-size:10.5px; color:var(--faint); margin-top:8px;">${r.sample} parsed games sampled</div>
+    </div>`;
+  }).join('');
+
+  $('#panel-phases').innerHTML = `
+    <div class="section-title">Game Phases</div>
+    <div class="section-desc">Each player's GPM+XPM output in the first/middle/final third of the game, shown as a percentage of <em>their own</em> overall average — so it's about shape, not raw skill or role. 100% = normal for them; above/below shows where they're relatively stronger or weaker.</div>
+    <div class="grid grid-3">${cards || '<div class="empty-note">Not enough data yet.</div>'}</div>
   `;
 }
 
@@ -902,27 +1597,38 @@ function renderMethodology(){
     <div class="section-title">How this is scored</div>
     <div class="card methodology">
       <h4>Position detection</h4>
-      Every match, each team's 5 players are ranked by in-game net worth. Highest net worth = Position 1 (Carry), down to lowest = Position 5 (Hard Support). This is a heuristic — Turbo games often skip clean laning, so it isn't perfect, but it's consistent and self-correcting across a large sample.
+      Every match, each team's 5 players are ranked by net worth <em>at the 10-minute mark</em> when the match is parsed (1 = richest at that point) — not end-of-game net worth, since a support's late kill streak or a core's bad game can otherwise distort who looks like the carry. Falls back to end-of-game net worth for unparsed matches, where per-minute data isn't available. That rank is blended with two more signals: a role hint from the hero itself (55% net worth rank / 30% hero role / 15% lane role) — pure Carry heroes pull toward Position 1, pure Support heroes pull toward Position 5, a jungling player (OpenDota's own lane_role) pulls toward Support since jungling is overwhelmingly a support pattern in pub/Turbo play. Lane role can't by itself tell a lane-partner carry from their support — both read the same lane — so it's used narrowly for the jungle case rather than as a general tiebreaker. It's still a heuristic, not an official Valve label — no such label exists — but blending three independent signals is meaningfully more accurate than any one alone.
+
+      <h4>Core / Support Leaderboard split</h4>
+      The Leaderboard tab's Core section is Positions 1-3, <em>excluding</em> any game OpenDota flagged as roaming; the Support section is Positions 4-5 <em>plus</em> any roaming game, regardless of what position that game computed to. Roaming is a separate signal from OpenDota's own parsed data (did this player actually move around the map away from their lane), not something derived from net worth — so it catches a support-behaving game that the position heuristic might have misjudged from gold alone.
 
       <h4>Impact Score (0–100)</h4>
       For every stat, all instances of a given position across the whole tracked dataset are pooled to get a mean and standard deviation. Each performance is converted to a z-score against players at the <em>same position</em>, then combined using role-specific weights:
       <br><br>
       <code>Carry</code>: last hits, GPM, hero damage, kills, fewer deaths<br>
       <code>Mid</code>: GPM, XPM, hero damage, kill participation, fewer deaths<br>
-      <code>Offlane</code>: kill participation, assists, hero damage, net worth, fewer deaths<br>
-      <code>Soft Support</code>: assists, wards placed, kill participation, healing, fewer deaths<br>
-      <code>Hard Support</code>: assists, wards placed, healing, kill participation, fewer deaths
+      <code>Offlane</code>: kill participation, assists, hero damage, net worth, fewer deaths (lightly weighted)<br>
+      <code>Soft Support</code>: assists, wards placed, kill participation, healing<br>
+      <code>Hard Support</code>: assists, wards placed, healing, kill participation
+      <br><br>
+      Deaths are <em>not</em> penalized for either support position, and only lightly for Offlane. A death is only a bad outcome if it produced nothing — and kill participation and assists already capture whether a player's deaths came from productive fights (diving for a kill, trading in a teamfight) versus getting caught alone for free. Penalizing raw death count on top of that would double-punish the exact aggressive, high-utility playstyle that makes a support good. Carry and Mid keep the death penalty, since for those roles dying really is mostly just a lost-tempo cost with no offsetting upside.
       <br><br>
       The weighted z-score is then rescaled to a friendlier 0–100 range, centered around 50.
 
       <h4>Rank tiers</h4>
-      Purely for fun — ordinal joke titles based on average Impact Score rank among your group of 8, not a real MMR or medal.
+      Purely for fun — ordinal joke titles based on average Impact Score rank among your group, not a real MMR or medal.
+
+      <h4>Estimated Medal</h4>
+      For each game, GPM and XPM are first divided by 2 — Valve's own game data defines an exact 2x gold/XP multiplier for Turbo Mode, so this equates a Turbo performance to its All Pick-equivalent before comparing it against anything. That corrected GPM/XPM, plus uncorrected hero-damage-per-min (no official Turbo multiplier applies to combat damage), are then compared against OpenDota's published percentile benchmarks for that specific hero — a real distribution across their whole tracked player base. The average percentile across a player's games is mapped onto Valve's published 2026 rank-distribution bands (e.g. Archon starts around the 46th percentile, Divine around the 94th) to produce a medal + star. This is a genuine, principled calculation rather than a guess — but it still only sees per-minute output, not decision-making, mechanics, or draft, and a handful of Turbo games is a small sample next to a full ranked season.
 
       <h4>Stacks</h4>
       Counts any game where the exact same set of friends ended up on the same team, regardless of party grouping. Minimum ${MIN_GAMES_FOR_STACK} shared games to appear on the board.
 
+      <h4>Game Phases</h4>
+      Only available on parsed matches, which include OpenDota's minute-by-minute gold/XP/last-hit snapshots. Each game is split into thirds by its own duration (not fixed minute marks, since Turbo games vary a lot in length), and GPM+XPM output in each third is compared against that player's own overall average — not against teammates or other roles — so it's a read on their personal curve shape, not their raw skill level.
+
       <h4>Caching</h4>
-      Match details are cached in your browser after first fetch (localStorage when run standalone, or Claude's artifact storage in preview), so reloading the page only pulls new games since your last visit instead of redoing the full crawl. Cache is per-browser — a teammate opening the page on their own machine will do their own first crawl.
+      Match details are cached in Redis, shared by everyone in GITS — once any one of you has loaded a given match, nobody re-pulls it from OpenDota again, from any device. Player match lists are cached for 10 minutes (they change as new games finish); profiles and hero data are cached much longer since they barely change. Nothing is cached per-device: every fetch goes through the same shared server-side cache, so there's no per-browser storage limit to worry about, and switching devices never means starting cold.
     </div>
   `;
 }
@@ -944,13 +1650,77 @@ function setupTabs(){
   });
 }
 
+/* ---- role badge -> dropdown of matches played at that position ---- */
+function setupRolePopover(){
+  const pop = $('#rolePopover');
+
+  function closePopover(){ pop.classList.remove('open'); }
+
+  document.addEventListener('click', (e)=>{
+    const btn = e.target.closest('.role-badge-btn');
+    if(!btn){
+      if(!e.target.closest('#rolePopover')) closePopover();
+      return;
+    }
+    e.stopPropagation();
+    const accountId = Number(btn.dataset.account);
+    const position = Number(btn.dataset.pos);
+    const wasOpenForThisBtn = pop.classList.contains('open') && pop.dataset.forBtn === (accountId+'-'+position);
+
+    if(wasOpenForThisBtn){ closePopover(); return; }
+
+    const rows = INSTANCES.filter(r=>r.account_id===accountId && r.position===position)
+      .sort((a,b)=>b.start_time-a.start_time);
+
+    const meta = POSITION_META[position];
+    const listHtml = rows.length ? rows.map(r=>{
+      const date = new Date(r.start_time*1000).toLocaleDateString();
+      return `<a href="https://www.opendota.com/matches/${r.match_id}" target="_blank" rel="noopener">
+        <span class="rp-date">${date}</span>
+        <span class="rp-hero">${heroName(r.hero_id)}</span>
+        <span class="rp-result ${r.win?'win':'loss'}">${r.win?'W':'L'}</span>
+      </a>`;
+    }).join('') : `<div class="role-popover-empty">No games found.</div>`;
+
+    pop.innerHTML = `<div class="role-popover-title">${nameOf(accountId)} · ${meta.label} (${rows.length} games) — click to open on OpenDota</div>${listHtml}`;
+    pop.dataset.forBtn = accountId+'-'+position;
+
+    const rect = btn.getBoundingClientRect();
+    const popWidth = 280;
+    let left = rect.left;
+    if(left + popWidth > window.innerWidth - 12) left = window.innerWidth - popWidth - 12;
+    let top = rect.bottom + 6;
+    pop.style.left = Math.max(12,left)+'px';
+    pop.style.top = top+'px';
+    pop.classList.add('open');
+
+    // if it would overflow the bottom of the viewport, flip above the button instead
+    requestAnimationFrame(()=>{
+      const popRect = pop.getBoundingClientRect();
+      if(popRect.bottom > window.innerHeight - 12){
+        pop.style.top = Math.max(12, rect.top - popRect.height - 6)+'px';
+      }
+    });
+  });
+
+  window.addEventListener('scroll', closePopover, true);
+  window.addEventListener('resize', closePopover);
+}
+
 async function runPipeline(){
   $('#errbox').style.display='none';
   $('#app').style.display='none';
   $('#loadstate').style.display='block';
   $('#refreshBtn').disabled = true;
+  // MATCHES is scoped to the currently-selected time window — clearing it
+  // here means switching windows (or just refreshing) never leaves stale
+  // matches from a previous, differently-sized window lingering in the
+  // working set. Player/hero metadata below is NOT window-scoped, so it's
+  // fine to keep accumulating across runs.
+  MATCHES = {};
   try{
     await loadSavedNames();
+    await loadHeroMeta();
     await loadProfiles();
     const matchIdMap = await loadMatchLists();
     const matchIds = Array.from(matchIdMap.keys());
@@ -973,18 +1743,33 @@ async function runPipeline(){
       return;
     }
     computeImpactScores();
+    setLoad('Estimating medals…','Pulling hero benchmark curves from OpenDota');
+    const uniqueHeroIds = [...new Set(INSTANCES.map(r=>r.hero_id))];
+    await loadHeroBenchmarks(uniqueHeroIds);
     const byPlayer = playerSummaries();
+    const corePlayers = playerSummaries(r=>[1,2,3].includes(r.position) && !r.is_roaming);
+    const supportPlayers = playerSummaries(r=>[4,5].includes(r.position) || r.is_roaming);
+    const estimatedMedals = computeEstimatedMedals(byPlayer);
+    const rankComparison = computeRankComparison(byPlayer, estimatedMedals);
+    const medalsByPosition = {};
+    for(let pos=1; pos<=5; pos++){ medalsByPosition[pos] = computeEstimatedMedals(byPlayer, [pos]); }
+    const phaseProfile = computePhaseProfile(byPlayer);
     const stacks = computeStacks();
     const records = computeRecords();
     const awards = computeAwards(byPlayer);
+    const diffs = computeDiffs();
 
     renderHeroMeta(byPlayer);
-    renderLeaderboard(byPlayer);
+    renderLeaderboard(byPlayer, corePlayers, supportPlayers);
     renderWinRate(byPlayer);
     renderStacks(stacks);
     renderRecords(records);
     renderAwards(awards);
-    renderMatches();
+    renderMatches(diffs);
+    renderShade(byPlayer);
+    renderEstimatedMedal(estimatedMedals, medalsByPosition, rankComparison);
+    renderGamePhases(phaseProfile);
+    renderDraftAssistant(byPlayer);
     renderMethodology();
 
     $('#cacheNote').textContent = `${Object.keys(MATCHES).length} games in local cache`;
@@ -999,9 +1784,65 @@ async function runPipeline(){
   }
 }
 
-$('#refreshBtn').addEventListener('click', runPipeline);
+/* ---- auto-refresh: every 3h normally, hourly 9pm-1am SAST (South Africa
+   time is UTC+2 year-round, no DST). Client-side only — this runs while a
+   tab is open, it doesn't refresh in the background with nothing open. ---- */
+function sastHour(){
+  return (new Date().getUTCHours() + 2) % 24;
+}
+function isLateNightWindowSAST(){
+  const h = sastHour();
+  return h>=21 || h<1; // 9pm through just before 1am
+}
+function nextAutoRefreshDelayMs(){
+  return isLateNightWindowSAST() ? 60*60*1000 : 3*60*60*1000;
+}
+let autoRefreshTimer = null;
+function scheduleNextAutoRefresh(){
+  if(autoRefreshTimer) clearTimeout(autoRefreshTimer);
+  const delay = nextAutoRefreshDelayMs();
+  autoRefreshTimer = setTimeout(async ()=>{
+    if(!$('#refreshBtn').disabled){
+      await runPipeline();
+    }
+    scheduleNextAutoRefresh();
+  }, delay);
+}
+
+$('#refreshBtn').addEventListener('click', async ()=>{
+  await runPipeline();
+  scheduleNextAutoRefresh(); // manual refresh resets the clock too
+});
+function windowLabelText(days){
+  if(days<=30) return 'LAST MONTH';
+  if(days<=91) return 'LAST 3 MONTHS';
+  return 'LAST 6 MONTHS';
+}
+function setupWindowCheckboxes(){
+  const boxes = $$('.window-check');
+  function syncChecks(){
+    boxes.forEach(b=> b.checked = (Number(b.dataset.days) === DAYS_BACK));
+  }
+  syncChecks();
+  $('#windowLabel').textContent = windowLabelText(DAYS_BACK);
+
+  boxes.forEach(box=>{
+    box.addEventListener('change', async ()=>{
+      if(!box.checked){ box.checked = true; return; } // one must always stay checked
+      DAYS_BACK = Number(box.dataset.days) || 182;
+      boxes.forEach(b=>{ if(b!==box) b.checked = false; }); // enforce single-select
+      try{ localStorage.setItem('gits-days-back', String(DAYS_BACK)); }catch(e){}
+      $('#windowLabel').textContent = windowLabelText(DAYS_BACK);
+      await runPipeline();
+      scheduleNextAutoRefresh();
+    });
+  });
+}
+
 setupTabs();
-runPipeline();
+setupRolePopover();
+setupWindowCheckboxes();
+runPipeline().then(scheduleNextAutoRefresh);
 </script>
 </body>
 </html>

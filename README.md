@@ -25,6 +25,19 @@ A stats and analytics dashboard for a 9-player Dota 2 friend group, pulling live
 - Two-layer caching: shared Redis cache (server-side, works across every device) plus browser localStorage (instant repeat loads)
 - Smart cache TTL — recent matches cache for 24 hours to allow for parse retries, but matches older than ~9 days cache permanently since Valve's replay files expire and can't be re-parsed
 - Auto-refresh that adapts to actual usage patterns (more frequent refresh during peak late-night play hours)
+- The scoring maths lives in its own module (`lib/scoring.js`) with a 33-test suite covering the role weights, z-score normalisation and game-phase splits, including regression tests for bugs found in real data
+
+## Project layout
+
+```
+index.html          dashboard (static, no build step)
+api/                Vercel serverless functions: OpenDota proxy, Redis cache, draft assistant, admin tools
+api/_lib/redis.js   Upstash client (handles both env var naming schemes)
+lib/scoring.js      Impact Score, medal estimates and phase stats
+test/               node:test suite for lib/scoring.js
+```
+
+Run the tests with `npm test` (Node 18+, no dependencies needed). Deployment and Redis setup are in [SETUP.md](SETUP.md).
 
 ## Status
 
