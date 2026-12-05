@@ -127,3 +127,22 @@ test('assignment works for the whole team, not just the strongest single record'
   assert.equal(d.players[1].pick.hero_id, 99);
   assert.ok(!d.players[0].alternatives.some((h) => h.hero_id === 99)); // taken by B
 });
+
+test('a proven hero beats a short winning streak (real case: 11-7 over 3-0)', () => {
+  const I = [];
+  games([[A, 1, 1]], 3, true, I);                                      // 3-0 fluke
+  games([[A, 2, 1]], 11, true, I); games([[A, 2, 1]], 7, false, I);    // 11-7 proven
+  const d = suggestDraft(I, [{ account_id: A, position: 1 }, { account_id: B, position: 2 }]);
+  assert.equal(d.players[0].pick.hero_id, 2);
+  assert.equal(d.players[0].smallSample, false);
+  assert.ok(d.players[0].alternatives.some((h) => h.hero_id === 1)); // still shown as an option
+});
+
+test('a proven hero must also be break-even; otherwise the small sample is used and flagged', () => {
+  const I = [];
+  games([[A, 1, 1]], 2, true, I);                                      // 2-0
+  games([[A, 2, 1]], 2, true, I); games([[A, 2, 1]], 3, false, I);     // 2-3: 5 games but losing
+  const d = suggestDraft(I, [{ account_id: A, position: 1 }, { account_id: B, position: 2 }]);
+  assert.equal(d.players[0].pick.hero_id, 1);
+  assert.equal(d.players[0].smallSample, true);
+});

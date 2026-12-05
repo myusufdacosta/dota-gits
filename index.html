@@ -1458,7 +1458,7 @@ function renderDraftAssistant(byPlayer){
 
   $('#panel-draft').innerHTML = `
     <div class="section-title">Draft Helper</div>
-    <div class="section-desc">Pick who's playing and their position. Suggestions come straight from GITS's own tracked games: each player's best heroes in that role (win rates smoothed so a lucky 2-0 doesn't beat a solid 14-4), heroes they keep losing on, and the hero pairings that have won or lost together in this group. No hero is suggested twice.</div>
+    <div class="section-desc">Pick who's playing and their position. Suggestions come straight from GITS's own tracked games: each player's best proven hero in that role (5+ games and a winning record where they have one, with win rates smoothed so a lucky streak doesn't beat a solid record), heroes they keep losing on, and the hero pairings that have won or lost together in this group. No hero is suggested twice.</div>
     <div class="card" style="padding:18px;">
       <div id="draftPlayerList">${rows}</div>
       <div style="display:flex; align-items:center; gap:12px; margin-top:16px;">
@@ -1520,12 +1520,13 @@ function runDraftHelper(){
     const pick = p.pick
       ? `<div style="font-size:16px; margin:6px 0 2px;"><b>${heroName(p.pick.hero_id)}</b> <span class="mono" style="color:var(--muted); font-size:12px;">${draftRecord(p.pick)}</span></div>`
       : `<div style="margin:6px 0 2px; color:var(--muted);">Not enough games yet to suggest a hero.</div>`;
+    const small = p.smallSample ? `<div class="mono" style="color:var(--muted); font-size:11px;">Small sample: no hero with 5+ games and a winning record in this role yet.</div>` : '';
     const fallback = p.anyPosition && p.pick ? `<div class="mono" style="color:var(--muted); font-size:11px;">Little history as ${POSITION_META[p.position].label}, so this uses their games in any role.</div>` : '';
     const alts = p.alternatives.length ? `<div style="font-size:12.5px; margin-top:4px;">Also good: ${p.alternatives.map(h=>`${heroName(h.hero_id)} <span class="mono" style="color:var(--muted);">${draftRecord(h)}</span>`).join(', ')}</div>` : '';
     const avoid = p.avoid.length ? `<div style="font-size:12.5px; margin-top:4px; color:#f0b3ab;">Avoid: ${p.avoid.map(h=>`${heroName(h.hero_id)} <span class="mono">${draftRecord(h)}</span>`).join(', ')}</div>` : '';
     return `<div class="card" style="padding:14px 16px;">
       <div class="player-cell">${avatarImg(p.account_id)}${nameOf(p.account_id)} ${role}</div>
-      ${pick}${fallback}${alts}${avoid}
+      ${pick}${small}${fallback}${alts}${avoid}
     </div>`;
   }).join('');
 
