@@ -69,19 +69,11 @@ It'll return a JSON summary of how many matches were deleted vs kept. Deleted
 matches get re-fetched (and correctly parse-tagged) automatically the next
 time the page loads — nothing else changes.
 
-## Draft Assistant (AI-powered)
+## Draft Helper
 
-Uses Claude (Anthropic API) to recommend a draft based on each selected
-player's actual tracked comfort picks. Needs one more env var:
-
-1. Get an API key from https://console.anthropic.com (API Keys section)
-2. In Vercel: Settings → Environment Variables → add `ANTHROPIC_API_KEY`
-3. Redeploy
-
-This calls the API directly (not through Vercel KV/Redis), so it's billed
-per-request on your Anthropic account — for occasional friend-group use this
-is a fraction of a cent per draft, but worth knowing it's a paid API, not
-free like OpenDota.
+Runs entirely in the browser from the tracked match data (`lib/draft.js`).
+No API key, no extra env vars and no per-use cost. If an `ANTHROPIC_API_KEY`
+is still set in Vercel from the old AI version, it can be deleted.
 
 ## Tests
 

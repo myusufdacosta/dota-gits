@@ -307,7 +307,7 @@ footer{text-align:center; padding:40px 20px 0; font-family:var(--mono); font-siz
       <button class="tab" data-tab="shade">Shade Report</button>
       <button class="tab" data-tab="medal">Est. Medal</button>
       <button class="tab" data-tab="phases">Game Phases</button>
-      <button class="tab" data-tab="draft">Draft Assistant</button>
+      <button class="tab" data-tab="draft">Draft Helper</button>
       <button class="tab" data-tab="method">Methodology</button>
     </div>
 
@@ -328,6 +328,7 @@ footer{text-align:center; padding:40px 20px 0; font-family:var(--mono); font-siz
 </div>
 
 <script src="lib/scoring.js"></script>
+<script src="lib/draft.js"></script>
 <script>
 /* POSITION_META, WEIGHTS, MEDAL_BANDS, TURBO_ECONOMY_FACTOR, mean, stdev,
    heroPositionHint, benchmarkPercentile, instanceSkillPercentile,
@@ -1444,25 +1445,6 @@ function renderEstimatedMedal(overall, medalsByPosition, rankComparison){
   `;
 }
 
-// Top heroes a player has actually performed well/often on, for a given
-// position. Falls back to their overall pool (any position) if they don't
-// have enough games at that specific position yet.
-function getPlayerHeroPool(account_id, position, topN=5){
-  function pool(rows){
-    const byHero = {};
-    rows.forEach(r=>{ (byHero[r.hero_id]=byHero[r.hero_id]||[]).push(r.win); });
-    return Object.entries(byHero)
-      .map(([hid,wins])=>({ hero_id:Number(hid), games:wins.length, winRate:mean(wins.map(w=>w?1:0)) }))
-      .sort((a,b)=>b.games-a.games)
-      .slice(0,topN);
-  }
-  let entries = pool(INSTANCES.filter(r=>r.account_id===account_id && r.position===position));
-  if(entries.length < 2){
-    entries = pool(INSTANCES.filter(r=>r.account_id===account_id));
-  }
-  return entries.map(e=>({ name: heroName(e.hero_id), games:e.games, winRate: Math.round(e.winRate*100) }));
-}
-
 function renderDraftAssistant(byPlayer){
   const rows = Object.values(byPlayer).filter(p=>p.games>0).map(p=>{
     const defaultPos = Number(p.mainPos) || 1;
@@ -1475,12 +1457,12 @@ function renderDraftAssistant(byPlayer){
   }).join('');
 
   $('#panel-draft').innerHTML = `
-    <div class="section-title">Draft Assistant</div>
-    <div class="section-desc">Pick who's playing this game and their position — the AI recommends a hero per player, biased toward each player's actual comfort picks from tracked history, while keeping the draft coherent (damage balance, initiation, wave clear, win condition).</div>
+    <div class="section-title">Draft Helper</div>
+    <div class="section-desc">Pick who's playing and their position. Suggestions come straight from GITS's own tracked games: each player's best heroes in that role (win rates smoothed so a lucky 2-0 doesn't beat a solid 14-4), heroes they keep losing on, and the hero pairings that have won or lost together in this group. No hero is suggested twice.</div>
     <div class="card" style="padding:18px;">
       <div id="draftPlayerList">${rows}</div>
       <div style="display:flex; align-items:center; gap:12px; margin-top:16px;">
-        <button class="btn primary" id="draftGoBtn">Get AI Draft</button>
+        <button class="btn primary" id="draftGoBtn">Suggest Draft</button>
         <span class="mono" id="draftWarning" style="color:var(--dire); font-size:11.5px; display:none;"></span>
       </div>
     </div>
@@ -1500,10 +1482,15 @@ function renderDraftAssistant(byPlayer){
 // refresh, unlike binding directly to the button (which gets replaced each
 // render, silently orphaning any listener attached to the old element)
 document.addEventListener('click', (e)=>{
-  if(e.target.closest('#draftGoBtn')) runDraftAssist();
+  if(e.target.closest('#draftGoBtn')) runDraftHelper();
 });
 
-async function runDraftAssist(){
+function draftRecord(h){ return `${h.wins}-${h.games-h.wins} (${Math.round(h.winRate*100)}%)`; }
+function draftPairText(p){
+  return `${nameOf(p.a.account_id)} on <b>${heroName(p.a.hero_id)}</b> + ${nameOf(p.b.account_id)} on <b>${heroName(p.b.hero_id)}</b>: ${draftRecord(p)}`;
+}
+
+function runDraftHelper(){
   const warning = $('#draftWarning');
   warning.style.display = 'none';
 
@@ -1522,37 +1509,42 @@ async function runDraftAssist(){
 
   const positions = selections.map(s=>s.position);
   if(new Set(positions).size !== positions.length){
-    warning.textContent = 'Two players are assigned the same position — pick unique positions for the best result.';
+    warning.textContent = 'Two players are on the same position. Suggestions still work, but check the roles.';
     warning.style.display = 'inline';
   }
 
-  const players = selections.map(s=>({
-    account_id: s.account_id,
-    name: nameOf(s.account_id),
-    position: s.position,
-    heroPool: getPlayerHeroPool(s.account_id, s.position),
-  }));
+  const d = suggestDraft(INSTANCES, selections);
 
-  $('#draftOutput').innerHTML = `<div class="card draft-loading">Drafting…</div>`;
-  $('#draftGoBtn').disabled = true;
+  const playerCards = d.players.map(p=>{
+    const role = `<span class="role-badge ${POSITION_META[p.position].cls}"><span class="chip" style="background:currentColor"></span>${POSITION_META[p.position].short}</span>`;
+    const pick = p.pick
+      ? `<div style="font-size:16px; margin:6px 0 2px;"><b>${heroName(p.pick.hero_id)}</b> <span class="mono" style="color:var(--muted); font-size:12px;">${draftRecord(p.pick)}</span></div>`
+      : `<div style="margin:6px 0 2px; color:var(--muted);">Not enough games yet to suggest a hero.</div>`;
+    const fallback = p.anyPosition && p.pick ? `<div class="mono" style="color:var(--muted); font-size:11px;">Little history as ${POSITION_META[p.position].label}, so this uses their games in any role.</div>` : '';
+    const alts = p.alternatives.length ? `<div style="font-size:12.5px; margin-top:4px;">Also good: ${p.alternatives.map(h=>`${heroName(h.hero_id)} <span class="mono" style="color:var(--muted);">${draftRecord(h)}</span>`).join(', ')}</div>` : '';
+    const avoid = p.avoid.length ? `<div style="font-size:12.5px; margin-top:4px; color:#f0b3ab;">Avoid: ${p.avoid.map(h=>`${heroName(h.hero_id)} <span class="mono">${draftRecord(h)}</span>`).join(', ')}</div>` : '';
+    return `<div class="card" style="padding:14px 16px;">
+      <div class="player-cell">${avatarImg(p.account_id)}${nameOf(p.account_id)} ${role}</div>
+      ${pick}${fallback}${alts}${avoid}
+    </div>`;
+  }).join('');
 
-  try{
-    const res = await fetch(`${API}/draft-assist`, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ players }),
-    });
-    const data = await res.json();
-    if(!res.ok){
-      $('#draftOutput').innerHTML = `<div class="card draft-result" style="border-color:var(--dire); color:#f0b3ab;">${String(data.error || 'Something went wrong.').replace(/</g,'&lt;')}</div>`;
-      return;
-    }
-    $('#draftOutput').innerHTML = `<div class="card draft-result">${(data.text||'').replace(/</g,'&lt;')}</div>`;
-  }catch(e){
-    $('#draftOutput').innerHTML = `<div class="card draft-result" style="border-color:var(--dire); color:#f0b3ab;">Failed to reach the draft assistant: ${e.message||e}</div>`;
-  }finally{
-    $('#draftGoBtn').disabled = false;
-  }
+  const notes = [];
+  if(d.stack.games) notes.push(`This group together: <b>${draftRecord(d.stack)}</b> in tracked games.`);
+  else notes.push('This exact group has no tracked games together yet.');
+  if(d.pickedPairs.length) notes.push(`Suggested picks that have won together: ${d.pickedPairs.map(draftPairText).join('; ')}.`);
+
+  const list = (title, pairs, color) => pairs.length
+    ? `<div class="card" style="padding:14px 16px;${color?` border-color:${color};`:''}"><div class="section-title" style="font-size:13px; margin-bottom:6px;">${title}</div>${pairs.map(p=>`<div style="font-size:12.5px; padding:3px 0;">${draftPairText(p)}</div>`).join('')}</div>`
+    : '';
+
+  $('#draftOutput').innerHTML = `
+    <div class="card" style="padding:14px 16px; font-size:13px;">${notes.join('<br>')}</div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin-top:12px;">${playerCards}</div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; margin-top:12px;">
+      ${list('Combos that win for this group', d.bestPairs)}
+      ${list('Combos that keep losing', d.worstPairs, 'var(--dire)')}
+    </div>`;
 }
 
 function renderGamePhases(rows){
