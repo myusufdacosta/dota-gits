@@ -1,8 +1,9 @@
 // Vercel serverless function: GET /api/match?id=12345
 // Shared cache for one match's trimmed detail, backed by Upstash Redis.
 // Any GITS member who's already loaded a given match saves everyone else
-// from re-pulling it from OpenDota. Match data is immutable once the game
-// is finished, so this is cached forever (no TTL).
+// from re-pulling it from OpenDota. Parsed matches are cached forever. Unparsed
+// ones are re-checked every few days, because OpenDota sometimes parses a match
+// long after it was played, and without that we'd never pick up its lane data.
 
 import { getRedis } from './_lib/redis.js';
 
@@ -13,13 +14,20 @@ export default async function handler(req, res) {
   }
   const key = `match:v4:${id}`;
   const redis = getRedis();
+  const RECHECK_UNPARSED_MS = 3 * 24 * 60 * 60 * 1000;
+  let stale = null; // a cached unparsed copy, served if the re-check fails
 
   if (!redis) {
     console.warn(`[match ${id}] No Redis env vars found — caching disabled`);
   } else {
     try {
       const cached = await redis.get(key);
-      if (cached) {
+      // Entries cached before checked_at existed have none, so they're due now.
+      const due = cached && cached.parsed === false &&
+        !(cached.checked_at && Date.now() - cached.checked_at < RECHECK_UNPARSED_MS);
+      if (due) {
+        stale = cached;
+      } else if (cached) {
         res.setHeader('Cache-Control', 'public, max-age=86400');
         res.setHeader('X-Cache', 'HIT');
         return res.status(200).json(cached);
@@ -30,30 +38,34 @@ export default async function handler(req, res) {
   }
 
   // not cached — pull fresh from OpenDota
+  // If a re-check of a cached unparsed match fails, serve the cached copy.
+  const fail = (status, error) => {
+    if (stale) {
+      res.setHeader('X-Cache', 'STALE');
+      return res.status(200).json(stale);
+    }
+    return res.status(status).json({ error });
+  };
   let full;
   try {
     const odRes = await fetch(`https://api.opendota.com/api/matches/${id}`);
-    if (odRes.status === 429) {
-      return res.status(429).json({ error: 'OpenDota rate limited this request' });
-    }
-    if (!odRes.ok) {
-      return res.status(odRes.status).json({ error: 'OpenDota error ' + odRes.status });
-    }
+    if (odRes.status === 429) return fail(429, 'OpenDota rate limited this request');
+    if (!odRes.ok) return fail(odRes.status, 'OpenDota error ' + odRes.status);
     full = await odRes.json();
   } catch (e) {
-    return res.status(502).json({ error: 'Failed to reach OpenDota: ' + (e.message || e) });
+    return fail(502, 'Failed to reach OpenDota: ' + (e.message || e));
   }
   if (!full || !Array.isArray(full.players)) {
-    return res.status(502).json({ error: 'Malformed OpenDota response for match ' + id });
+    return fail(502, 'Malformed OpenDota response for match ' + id);
   }
 
   // OpenDota only fills in wards/healing/net worth/buybacks/phase data once a
   // match has been through their replay parser. `version` is null until that
   // happens. But Dota 2 replays expire from Valve's servers after roughly a
   // week — so parsing is only ever possible for genuinely recent matches.
-  // Anything older than that can never parse successfully no matter how many
-  // times we ask, so there's no point requesting a parse or retrying it —
-  // that data is cached permanently as-is, same as a confirmed-parsed match.
+  // We only request a parse for matches inside that window. OpenDota does still
+  // parse some older matches on its own later, which is why unparsed copies get
+  // a checked_at stamp and are re-fetched every few days (see above).
   const REPLAY_WINDOW_DAYS = 9; // conservative buffer under Valve's ~7-10 day expiry
   const isParsed = full.version != null;
   const ageDays = full.start_time ? (Date.now() / 1000 - full.start_time) / 86400 : Infinity;
@@ -72,6 +84,7 @@ export default async function handler(req, res) {
     start_time: full.start_time,
     game_mode: full.game_mode,
     parsed: isParsed,
+    checked_at: Date.now(), // when OpenDota was last asked; unparsed copies are re-checked after 3 days
     players: full.players.map((p) => ({
       account_id: p.account_id ?? null,
       player_slot: p.player_slot,
@@ -106,7 +119,7 @@ export default async function handler(req, res) {
       if (mightStillParse) {
         await redis.set(key, trimmed, { ex: 24 * 60 * 60 }); // retry in ~1 day, replay might still be there
       } else {
-        await redis.set(key, trimmed); // permanent — either parsed, or too old to ever parse now
+        await redis.set(key, trimmed); // no TTL: parsed is final; unparsed is re-checked via checked_at
       }
     } catch (e) {
       console.error(`[match ${id}] Redis write threw:`, e);
