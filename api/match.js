@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       if (due) {
         stale = cached;
       } else if (cached) {
-        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.setHeader('Cache-Control', browserCache(cached));
         res.setHeader('X-Cache', 'HIT');
         return res.status(200).json(cached);
       }
@@ -126,8 +126,14 @@ export default async function handler(req, res) {
     }
   }
 
-  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.setHeader('Cache-Control', browserCache(trimmed));
   res.setHeader('X-Cache', 'MISS');
   res.setHeader('X-Parsed', String(isParsed));
   return res.status(200).json(trimmed);
+}
+
+// Browsers may keep a parsed match for a day (it won't change). An unparsed
+// one only for an hour, so a late OpenDota parse reaches everyone quickly.
+function browserCache(match) {
+  return match && match.parsed === false ? 'public, max-age=3600' : 'public, max-age=86400';
 }
